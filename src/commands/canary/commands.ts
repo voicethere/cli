@@ -1,7 +1,12 @@
-import type { CanaryView, PatchCanaryInput } from "../../lib/api.js";
+import type {
+  CanaryView,
+  DeploymentMetricsRow,
+  PatchCanaryInput,
+} from "../../lib/api.js";
 import {
   buildCanarySettings,
   parseCanaryPods,
+  type CanaryFlagInput,
   parseMinSessions,
   parseRatePct,
 } from "../../lib/canary-options.js";
@@ -21,6 +26,36 @@ async function connect(options: ProjectOption) {
   return { projectId, api };
 }
 
+const END_REASON_TEXT: Record<string, string> = {
+  canary_flow_error_rate:
+    "flow error rate above the limit (aborted automatically)",
+};
+
+function flowCheckText(canary: CanaryView): string {
+  const limit = canary.max_flow_error_rate_pct;
+  if (limit === null || limit === undefined) return "off";
+  return canary.flow_error_rate_mode === "absolute"
+    ? `on (abort above ${limit}% of flow calls with errors)`
+    : `on (abort more than ${limit} points above the stable build)`;
+}
+
+/** One line per build: the rate, or "No flow calls" when the build had none (never 0%). */
+export function formatFlowErrors(
+  label: string,
+  row: DeploymentMetricsRow | undefined,
+): string[] {
+  const head = `  ${label}`.padEnd(18);
+  const rate = row?.flow_error_rate_pct;
+  if (!row || rate === null || rate === undefined || !row.flow_sessions) {
+    return [`${head}No flow calls`];
+  }
+  const top = row.top_flow_error_codes?.[0];
+  const topText = top ? `, top code ${top.code} (${top.count})` : "";
+  return [
+    `${head}${rate}% (${row.sessions_with_flow_errors ?? 0} of ${row.flow_sessions} flow calls with errors${topText})`,
+  ];
+}
+
 export function formatCanaryView(canary: CanaryView): string[] {
   const routing =
     canary.routing_mode === "customer_context"
@@ -37,15 +72,40 @@ export function formatCanaryView(canary: CanaryView): string[] {
     `  traffic share:  ${canary.traffic_share_pct}%`,
     `  routing:        ${routing}`,
     `  auto-abort:     ${autoAbort}`,
+    `  flow errors:    ${flowCheckText(canary)}`,
     `  started at:     ${canary.started_at}`,
   ];
   if (canary.ended_at) {
     lines.push(`  ended at:       ${canary.ended_at}`);
   }
   if (canary.end_reason) {
-    lines.push(`  end reason:     ${canary.end_reason}`);
+    lines.push(
+      `  end reason:     ${END_REASON_TEXT[canary.end_reason] ?? canary.end_reason}`,
+    );
   }
   return lines;
+}
+
+async function flowErrorLines(
+  api: Awaited<ReturnType<typeof connect>>["api"],
+  projectId: string,
+  canary: CanaryView,
+): Promise<string[]> {
+  try {
+    const metrics = await api.getDeploymentMetrics(projectId, {
+      from: canary.started_at,
+      to: canary.ended_at ?? new Date().toISOString(),
+    });
+    const byBuild = (id: string) =>
+      metrics.deployments.find((d) => d.build_id === id);
+    return [
+      "Flow errors since the canary started:",
+      ...formatFlowErrors("canary", byBuild(canary.canary_build_id)),
+      ...formatFlowErrors("stable", byBuild(canary.stable_build_id)),
+    ];
+  } catch {
+    return ["Flow errors: could not be read right now."];
+  }
 }
 
 export interface CanaryStatusOptions extends ProjectOption {
@@ -78,6 +138,9 @@ export async function runCanaryStatus(
     for (const line of formatCanaryView(result.canary)) {
       console.log(line);
     }
+    for (const line of await flowErrorLines(api, projectId, result.canary)) {
+      console.log(line);
+    }
   }
   if (typeof result.previous_version_draining === "boolean") {
     console.log(
@@ -86,10 +149,14 @@ export async function runCanaryStatus(
   }
 }
 
-export interface CanarySetOptions extends ProjectOption {
+export interface CanarySetOptions
+  extends
+    ProjectOption,
+    Pick<
+      CanaryFlagInput,
+      "routing" | "contextField" | "maxFlowErrorRate" | "flowErrorMode"
+    > {
   pods?: string;
-  routing?: string;
-  contextField?: string;
 }
 
 export async function runCanarySet(options: CanarySetOptions): Promise<void> {
@@ -97,13 +164,20 @@ export async function runCanarySet(options: CanarySetOptions): Promise<void> {
     ...(options.pods !== undefined
       ? { canary_pods: parseCanaryPods(options.pods) }
       : {}),
-    ...buildCanarySettings({
-      routing: options.routing,
-      contextField: options.contextField,
-    }),
+    ...buildCanarySettings(
+      {
+        routing: options.routing,
+        contextField: options.contextField,
+        maxFlowErrorRate: options.maxFlowErrorRate,
+        flowErrorMode: options.flowErrorMode,
+      },
+      { allowFlowErrorOff: true },
+    ),
   };
   if (Object.keys(body).length === 0) {
-    throw new Error("Provide --pods or --routing to change.");
+    throw new Error(
+      "Provide --pods, --routing, --max-flow-error-rate or --flow-error-mode to change.",
+    );
   }
   const { projectId, api } = await connect(options);
   logStep("Updating canary");

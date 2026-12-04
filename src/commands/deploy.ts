@@ -135,11 +135,13 @@ export function buildCanaryDeployFields(
     options.contextField !== undefined ||
     options.autoAbortRate !== undefined ||
     options.autoAbortMinSessions !== undefined ||
-    options.autoAbort === false;
+    options.autoAbort === false ||
+    options.maxFlowErrorRate !== undefined ||
+    options.flowErrorMode !== undefined;
   if (options.canaryPods === undefined) {
     if (hasCanaryFlag) {
       throw new Error(
-        "--routing, --context-field and the auto-abort flags need --canary-pods",
+        "--routing, --context-field, the auto-abort flags and the flow-error flags need --canary-pods",
       );
     }
     return {};

@@ -1816,6 +1816,14 @@ async function main(): Promise<void> {
       "Ended sessions needed before auto-abort can trigger",
     )
     .option("--no-auto-abort", "Never abort the canary automatically")
+    .option(
+      "--max-flow-error-rate <pct>",
+      "Abort the canary when its flow error rate passes this percent (0 to 100)",
+    )
+    .option(
+      "--flow-error-mode <mode>",
+      "How the flow error limit is read: delta (above the stable build's rate, default) or absolute",
+    )
     .action(
       async (options: {
         project?: string;
@@ -1828,6 +1836,8 @@ async function main(): Promise<void> {
         autoAbortRate?: string;
         autoAbortMinSessions?: string;
         autoAbort?: boolean;
+        maxFlowErrorRate?: string;
+        flowErrorMode?: string;
       }) => {
         const mode = parseDeployMode(options.mode);
         await runDeploy({
@@ -1841,6 +1851,8 @@ async function main(): Promise<void> {
           autoAbortRate: options.autoAbortRate,
           autoAbortMinSessions: options.autoAbortMinSessions,
           autoAbort: options.autoAbort,
+          maxFlowErrorRate: options.maxFlowErrorRate,
+          flowErrorMode: options.flowErrorMode,
         });
       },
     );
@@ -1933,7 +1945,7 @@ async function main(): Promise<void> {
   canary
     .command("status")
     .description(
-      "Show the canary: builds, pods, traffic share, routing, auto-abort",
+      "Show the canary: builds, pods, traffic share, routing, auto-abort, flow error rates",
     )
     .option("--project <id>", "Project UUID (default: .voicethere/config.json)")
     .option("--json", "Output JSON")
@@ -1943,7 +1955,9 @@ async function main(): Promise<void> {
 
   canary
     .command("set")
-    .description("Change the running canary's pods or routing")
+    .description(
+      "Change the running canary's pods, routing or flow error limit",
+    )
     .option("--project <id>", "Project UUID (default: .voicethere/config.json)")
     .option("--pods <n>", "Number of pods for the canary")
     .option("--routing <mode>", "round-robin or customer-context")
@@ -1951,18 +1965,30 @@ async function main(): Promise<void> {
       "--context-field <name>",
       "Required with --routing customer-context",
     )
+    .option(
+      "--max-flow-error-rate <pct>",
+      'Abort when the canary flow error rate passes this percent (0 to 100), or "off" to stop checking',
+    )
+    .option(
+      "--flow-error-mode <mode>",
+      "delta (above the stable build's rate) or absolute",
+    )
     .action(
       async (options: {
         project?: string;
         pods?: string;
         routing?: string;
         contextField?: string;
+        maxFlowErrorRate?: string;
+        flowErrorMode?: string;
       }) => {
         await runCanarySet({
           projectId: options.project,
           pods: options.pods,
           routing: options.routing,
           contextField: options.contextField,
+          maxFlowErrorRate: options.maxFlowErrorRate,
+          flowErrorMode: options.flowErrorMode,
         });
       },
     );
