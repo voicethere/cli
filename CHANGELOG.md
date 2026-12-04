@@ -6,6 +6,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+## [0.25.1] - 2026-12-04
+
+### Changed
+
+- The voice catalog is now version 0.23.3, so `voicethere` commands that list voices and models know the current ones.
+- 0.25.0 was tagged but never reached npm because the publish failed, so this release also contains everything listed under 0.25.0 below.
+
 ## [0.25.0] - 2026-12-04
 
 ### Added
