@@ -6,6 +6,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+### Added
+
+- `voicethere init --template flow-agent` now writes the template's test setup: `npm test` runs the flow tests with jest, the jest, supertest and nock dev dependencies are in `package.json`, and `.github/workflows/flow-tests.yml` is created at the project root. A template script never replaces one of the fixed scripts (`build`, `verify`, `deploy` and the others).
+
+### Changed
+
+- `@voicethere/agent` is now 0.41.0, so new workspaces created by `init` start from that version.
+
 ## [0.24.0] - 2026-11-09
 
 ### Added

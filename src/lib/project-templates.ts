@@ -88,6 +88,24 @@ export function templateNpmDependencies(
   return getTemplate(templateId).npmDependencies ?? {};
 }
 
+export function templateDevDependencies(
+  templateId: string,
+): Record<string, string> {
+  if (templateId === BLANK_TEMPLATE_ID) {
+    return {};
+  }
+
+  return { ...(getTemplate(templateId).devDependencies ?? {}) };
+}
+
+export function templateScripts(templateId: string): Record<string, string> {
+  if (templateId === BLANK_TEMPLATE_ID) {
+    return {};
+  }
+
+  return { ...(getTemplate(templateId).scripts ?? {}) };
+}
+
 export function formatInitTemplateHelp(): string {
   const product = listTemplates({ kind: "product" });
   const e2e = listTemplates({ kind: "e2e" });

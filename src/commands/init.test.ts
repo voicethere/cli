@@ -108,7 +108,7 @@ describe("runInit", () => {
       dependencies: Record<string, string>;
       scripts: Record<string, string>;
     };
-    expect(packageJson.dependencies["@voicethere/agent"]).toBe("^0.29.1");
+    expect(packageJson.dependencies["@voicethere/agent"]).toBe("^0.41.0");
     expect(packageJson.scripts.verify).toContain("echo/agent.ts");
     expect(packageJson.scripts.upload).toBe("voicethere build upload");
     expect(packageJson.scripts["source:push"]).toBe("voicethere source push");
@@ -135,6 +135,56 @@ describe("runInit", () => {
     expect(packageJson.dependencies.ioredis).toBe("^5.11.1");
   });
 
+  it("flow-agent init gives npm test, the test devDependencies and the root CI workflow", async () => {
+    const target = join(tempDir, "flow-agent-local");
+    await runInit({
+      dir: target,
+      template: "flow-agent",
+      localOnly: true,
+      noInstall: true,
+    });
+
+    const packageJson = JSON.parse(
+      await readFile(join(target, "package.json"), "utf8"),
+    ) as {
+      devDependencies: Record<string, string>;
+      scripts: Record<string, string>;
+    };
+    expect(packageJson.scripts.test).toContain("jest");
+    expect(packageJson.scripts.build).toContain("flow-agent/agent.ts");
+    expect(Object.keys(packageJson.devDependencies)).toEqual(
+      expect.arrayContaining(["jest", "supertest", "nock"]),
+    );
+    await expect(
+      access(join(target, ".github", "workflows", "flow-tests.yml")),
+    ).resolves.toBeUndefined();
+    await expect(
+      access(join(target, "flow-agent", "flow.test.ts")),
+    ).resolves.toBeUndefined();
+  });
+
+  it("another template gets no test script, no devDependencies and no workflow", async () => {
+    const target = join(tempDir, "echo-no-tests");
+    await runInit({
+      dir: target,
+      template: "echo",
+      localOnly: true,
+      noInstall: true,
+    });
+
+    const packageJson = JSON.parse(
+      await readFile(join(target, "package.json"), "utf8"),
+    ) as {
+      devDependencies?: Record<string, string>;
+      scripts: Record<string, string>;
+    };
+    expect(packageJson.scripts.test).toBeUndefined();
+    expect(packageJson.devDependencies).toBeUndefined();
+    await expect(
+      access(join(target, ".github", "workflows", "flow-tests.yml")),
+    ).rejects.toThrow();
+  });
+
   it("writes world-sync JSON template under world-sync/agent.ts", async () => {
     const target = join(tempDir, "world-sync-local");
     await runInit({
@@ -147,7 +197,7 @@ describe("runInit", () => {
     const packageJson = JSON.parse(
       await readFile(join(target, "package.json"), "utf8"),
     ) as { dependencies: Record<string, string>; scripts: Record<string, string> };
-    expect(packageJson.dependencies["@voicethere/agent"]).toBe("^0.29.1");
+    expect(packageJson.dependencies["@voicethere/agent"]).toBe("^0.41.0");
     expect(packageJson.scripts.build).toContain("world-sync/agent.ts");
     await expect(
       access(join(target, "world-sync", "agent.ts")),
@@ -166,7 +216,7 @@ describe("runInit", () => {
     const packageJson = JSON.parse(
       await readFile(join(target, "package.json"), "utf8"),
     ) as { dependencies: Record<string, string> };
-    expect(packageJson.dependencies["@voicethere/agent"]).toBe("^0.29.1");
+    expect(packageJson.dependencies["@voicethere/agent"]).toBe("^0.41.0");
     const agent = await readFile(
       join(target, "language-switch", "agent.ts"),
       "utf8",
