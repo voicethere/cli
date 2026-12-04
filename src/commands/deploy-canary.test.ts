@@ -78,6 +78,40 @@ describe("deploy canary flags", () => {
     );
   });
 
+  it("maps the flow-error flags with canary_pods", async () => {
+    await runDeploy({
+      buildId: BUILD,
+      canaryPods: "1",
+      maxFlowErrorRate: "5",
+      flowErrorMode: "delta",
+    });
+    expect(createDeployment).toHaveBeenCalledWith({
+      project_id: "proj-1",
+      build_id: BUILD,
+      mode: "drain",
+      canary_pods: 1,
+      max_flow_error_rate_pct: 5,
+      flow_error_rate_mode: "delta_vs_stable",
+    });
+  });
+
+  it.each([
+    [{ maxFlowErrorRate: "5" }, /need --canary-pods/],
+    [{ flowErrorMode: "absolute" }, /need --canary-pods/],
+    [{ canaryPods: "1", maxFlowErrorRate: "101" }, /from 0 to 100/],
+    [{ canaryPods: "1", maxFlowErrorRate: "NaN" }, /from 0 to 100/],
+    [{ canaryPods: "1", maxFlowErrorRate: "off" }, /running canary/],
+    [{ canaryPods: "1", flowErrorMode: "nope" }, /Invalid --flow-error-mode/],
+  ])(
+    "rejects flow-error flags %j before any request",
+    async (extra, message) => {
+      await expect(runDeploy({ buildId: BUILD, ...extra })).rejects.toThrow(
+        message,
+      );
+      expect(createDeployment).not.toHaveBeenCalled();
+    },
+  );
+
   it("does not add canary fields to a normal deploy", async () => {
     await runDeploy({ buildId: BUILD });
     expect(createDeployment).toHaveBeenCalledWith({

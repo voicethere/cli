@@ -505,11 +505,16 @@ export interface RegistryCredentialInput {
 
 export type CanaryRoutingMode = "round_robin" | "customer_context";
 
+export type CanaryFlowErrorRateMode = "absolute" | "delta_vs_stable";
+
 /** Canary options shared by `POST /deployments` and `PATCH /projects/{id}/canary`. */
 export interface CanarySettingsInput {
   auto_abort_enabled?: boolean;
   max_failure_rate_pct?: number;
   min_sessions?: number;
+  /** 0 to 100; null turns the flow-error check off (PATCH only). */
+  max_flow_error_rate_pct?: number | null;
+  flow_error_rate_mode?: CanaryFlowErrorRateMode;
   routing_mode?: CanaryRoutingMode;
   routing_context_field?: string | null;
 }
@@ -537,6 +542,8 @@ export interface CanaryView {
   auto_abort_enabled: boolean;
   max_failure_rate_pct: number;
   min_sessions: number;
+  max_flow_error_rate_pct?: number | null;
+  flow_error_rate_mode?: CanaryFlowErrorRateMode;
   routing_mode: CanaryRoutingMode;
   routing_context_field: string | null;
   started_at: string;
@@ -574,6 +581,14 @@ export interface DeploymentMetricsRow {
   /** Percent, 0 to 100. */
   failure_rate: number;
   top_failure_keys: Array<{ key: string; count: number }>;
+  /** Sessions whose flow-error count arrived; absent from older platforms. */
+  flow_sessions?: number;
+  sessions_with_flow_errors?: number;
+  /** Percent, 0 to 100; null when the build has no flow sessions. */
+  flow_error_rate_pct?: number | null;
+  flow_errors_total?: number;
+  flow_errors_unhandled_total?: number;
+  top_flow_error_codes?: Array<{ code: string; count: number }>;
   build: { id: string; message: string | null; created_at: string } | null;
 }
 

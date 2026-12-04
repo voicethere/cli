@@ -1,4 +1,8 @@
-import type { CanaryRoutingMode, CanarySettingsInput } from "./api.js";
+import type {
+  CanaryFlowErrorRateMode,
+  CanaryRoutingMode,
+  CanarySettingsInput,
+} from "./api.js";
 
 /** Raw flag values as commander hands them over. */
 export interface CanaryFlagInput {
@@ -8,6 +12,10 @@ export interface CanaryFlagInput {
   autoAbortMinSessions?: string;
   /** False only when `--no-auto-abort` was passed. */
   autoAbort?: boolean;
+  /** Raw `--max-flow-error-rate` value: a percent from 0 to 100, or `off` to clear. */
+  maxFlowErrorRate?: string;
+  /** Raw `--flow-error-mode` value: `absolute` or `delta`. */
+  flowErrorMode?: string;
 }
 
 export function parseCanaryPods(raw: string | undefined): number {
@@ -58,12 +66,47 @@ export function parseMinSessions(flag: string, raw: string): number {
   return value;
 }
 
+/** `off` clears the check and is only accepted where `allowOff` is set (canary set). */
+export function parseFlowErrorRate(
+  raw: string,
+  allowOff: boolean,
+): number | null {
+  const flag = "--max-flow-error-rate";
+  if (raw.trim().toLowerCase() === "off") {
+    if (!allowOff) {
+      throw new Error(
+        `${flag} off only applies to a running canary (voicethere canary set)`,
+      );
+    }
+    return null;
+  }
+  const value = Number(raw);
+  if (
+    raw.trim() === "" ||
+    !Number.isFinite(value) ||
+    value < 0 ||
+    value > 100
+  ) {
+    throw new Error(
+      `${flag} must be a percent from 0 to 100, or "off" (got "${raw}")`,
+    );
+  }
+  return value;
+}
+
+export function parseFlowErrorMode(raw: string): CanaryFlowErrorRateMode {
+  if (raw === "absolute") return "absolute";
+  if (raw === "delta") return "delta_vs_stable";
+  throw new Error(`Invalid --flow-error-mode "${raw}". Use absolute or delta.`);
+}
+
 /**
  * Turn the routing and auto-abort flags into API fields. Throws on invalid
  * combinations before any request is made.
  */
 export function buildCanarySettings(
   input: CanaryFlagInput,
+  options: { allowFlowErrorOff?: boolean } = {},
 ): CanarySettingsInput {
   const out: CanarySettingsInput = {};
 
@@ -105,6 +148,15 @@ export function buildCanarySettings(
       "--auto-abort-min-sessions",
       input.autoAbortMinSessions,
     );
+  }
+  if (input.maxFlowErrorRate !== undefined) {
+    out.max_flow_error_rate_pct = parseFlowErrorRate(
+      input.maxFlowErrorRate,
+      options.allowFlowErrorOff === true,
+    );
+  }
+  if (input.flowErrorMode !== undefined) {
+    out.flow_error_rate_mode = parseFlowErrorMode(input.flowErrorMode);
   }
   return out;
 }

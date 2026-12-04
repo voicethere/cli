@@ -9,6 +9,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 ### Added
 
 - `voicethere init --template flow-agent` now writes the template's test setup: `npm test` runs the flow tests with jest, the jest, supertest and nock dev dependencies are in `package.json`, and `.github/workflows/flow-tests.yml` is created at the project root. A template script never replaces one of the fixed scripts (`build`, `verify`, `deploy` and the others).
+- `voicethere canary set --max-flow-error-rate <pct>` and `--flow-error-mode <absolute|delta>` set when a canary aborts itself because of flow errors. `delta` compares with the stable build, `absolute` with the limit alone. `--max-flow-error-rate off` stops the check. `deploy --canary-pods` takes the same two flags.
+- `voicethere canary status` prints the flow error rate of the canary and the stable build, with the most common error code. A build with no flow calls shows `No flow calls`. An abort by this check shows as "flow error rate above the limit".
 
 ### Changed
 

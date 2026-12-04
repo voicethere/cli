@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   runCanaryAbort,
   runCanaryAutoAbort,
@@ -12,6 +12,7 @@ const api = {
   patchCanary: vi.fn(),
   promoteCanary: vi.fn(),
   abortCanary: vi.fn(),
+  getDeploymentMetrics: vi.fn(),
 };
 const isInteractive = vi.fn(() => false);
 const promptYesNo = vi.fn();
@@ -41,6 +42,8 @@ const view = {
   auto_abort_enabled: true,
   max_failure_rate_pct: 20,
   min_sessions: 25,
+  max_flow_error_rate_pct: null,
+  flow_error_rate_mode: "delta_vs_stable",
   routing_mode: "customer_context",
   routing_context_field: "tier",
   started_at: "2026-10-24T10:00:00Z",
@@ -68,6 +71,210 @@ beforeEach(() => {
     aborted: true,
     already_done: false,
     canary: view,
+  });
+});
+
+const flowRow = (build_id: string, over: Record<string, unknown> = {}) => ({
+  build_id,
+  sessions: 40,
+  failed: 1,
+  failure_rate: 2.5,
+  top_failure_keys: [],
+  flow_sessions: 20,
+  sessions_with_flow_errors: 3,
+  flow_error_rate_pct: 15,
+  flow_errors_total: 5,
+  flow_errors_unhandled_total: 1,
+  top_flow_error_codes: [{ code: "HTTP_TIMEOUT", count: 4 }],
+  build: null,
+  ...over,
+});
+
+describe("canary status flow errors", () => {
+  const response = {
+    canary: view,
+    live: null,
+    plan_max_pods: 3,
+    pod_options: [],
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-25T10:00:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("prints canary and stable rates with the top code", async () => {
+    api.getCanary.mockResolvedValue(response);
+    api.getDeploymentMetrics.mockResolvedValue({
+      project_id: "proj-1",
+      from: "a",
+      to: "b",
+      deployments: [
+        flowRow("canary-build"),
+        flowRow("stable-build", {
+          flow_error_rate_pct: 2,
+          sessions_with_flow_errors: 1,
+          flow_sessions: 50,
+          top_flow_error_codes: [{ code: "HTTP_503", count: 1 }],
+        }),
+      ],
+    });
+    await runCanaryStatus({});
+    const text = out.join("\n");
+    expect(api.getDeploymentMetrics).toHaveBeenCalledWith(
+      "proj-1",
+      expect.objectContaining({ from: "2026-10-24T10:00:00Z" }),
+    );
+    expect(text).toContain("flow errors:    off");
+    expect(text).toContain(
+      "canary          15% (3 of 20 flow calls with errors, top code HTTP_TIMEOUT (4))",
+    );
+    expect(text).toContain(
+      "stable          2% (1 of 50 flow calls with errors, top code HTTP_503 (1))",
+    );
+  });
+
+  it("prints No flow calls, never 0%, for a build without flow calls", async () => {
+    api.getCanary.mockResolvedValue(response);
+    api.getDeploymentMetrics.mockResolvedValue({
+      project_id: "proj-1",
+      from: "a",
+      to: "b",
+      deployments: [
+        flowRow("canary-build", {
+          flow_sessions: 0,
+          sessions_with_flow_errors: 0,
+          flow_error_rate_pct: null,
+          top_flow_error_codes: [],
+        }),
+      ],
+    });
+    await runCanaryStatus({});
+    const text = out.join("\n");
+    expect(text).toContain("canary          No flow calls");
+    expect(text).toContain("stable          No flow calls");
+    expect(text).not.toMatch(/(canary|stable)\s+0%/);
+  });
+
+  it("still prints the canary when the metrics read fails", async () => {
+    api.getCanary.mockResolvedValue(response);
+    api.getDeploymentMetrics.mockRejectedValue(new Error("boom"));
+    await runCanaryStatus({});
+    const text = out.join("\n");
+    expect(text).toContain("canary-build");
+    expect(text).toContain("could not be read");
+  });
+
+  it("shows the check settings and a readable abort reason", async () => {
+    api.getCanary.mockResolvedValue({
+      ...response,
+      canary: {
+        ...view,
+        status: "auto_aborted",
+        max_flow_error_rate_pct: 5,
+        end_reason: "canary_flow_error_rate",
+        ended_at: "2026-10-24T11:00:00Z",
+      },
+    });
+    api.getDeploymentMetrics.mockResolvedValue({ deployments: [] });
+    await runCanaryStatus({});
+    const text = out.join("\n");
+    expect(text).toContain(
+      "on (abort more than 5 points above the stable build)",
+    );
+    expect(text).toContain("flow error rate above the limit");
+    expect(text).not.toContain("canary_flow_error_rate");
+  });
+
+  it("clamps the metrics window to 30 days for an old canary", async () => {
+    vi.setSystemTime(new Date("2026-12-04T10:00:00Z"));
+    api.getCanary.mockResolvedValue(response);
+    api.getDeploymentMetrics.mockResolvedValue({ deployments: [] });
+    await runCanaryStatus({});
+    expect(api.getDeploymentMetrics).toHaveBeenCalledWith("proj-1", {
+      from: "2026-11-04T10:00:00.000Z",
+      to: "2026-12-04T10:00:00.000Z",
+    });
+    expect(out.join("\n")).toContain("(last 30 days)");
+  });
+
+  it("uses started_at with no note for a young canary", async () => {
+    api.getCanary.mockResolvedValue(response);
+    api.getDeploymentMetrics.mockResolvedValue({ deployments: [] });
+    await runCanaryStatus({});
+    expect(api.getDeploymentMetrics).toHaveBeenCalledWith(
+      "proj-1",
+      expect.objectContaining({ from: view.started_at }),
+    );
+    expect(out.join("\n")).not.toContain("(last 30 days)");
+  });
+
+  it("shows the absolute mode and off", async () => {
+    api.getCanary.mockResolvedValue({
+      ...response,
+      canary: {
+        ...view,
+        max_flow_error_rate_pct: 8,
+        flow_error_rate_mode: "absolute",
+      },
+    });
+    api.getDeploymentMetrics.mockResolvedValue({ deployments: [] });
+    await runCanaryStatus({});
+    expect(out.join("\n")).toContain(
+      "abort above 8% of flow calls with errors",
+    );
+  });
+});
+
+describe("canary set flow-error flags", () => {
+  it("sends max_flow_error_rate_pct and flow_error_rate_mode", async () => {
+    await runCanarySet({ maxFlowErrorRate: "5", flowErrorMode: "delta" });
+    expect(api.patchCanary).toHaveBeenCalledWith("proj-1", {
+      max_flow_error_rate_pct: 5,
+      flow_error_rate_mode: "delta_vs_stable",
+    });
+  });
+
+  it("maps absolute and accepts 0 and 100", async () => {
+    await runCanarySet({ maxFlowErrorRate: "0", flowErrorMode: "absolute" });
+    expect(api.patchCanary).toHaveBeenLastCalledWith("proj-1", {
+      max_flow_error_rate_pct: 0,
+      flow_error_rate_mode: "absolute",
+    });
+    await runCanarySet({ maxFlowErrorRate: "100" });
+    expect(api.patchCanary).toHaveBeenLastCalledWith("proj-1", {
+      max_flow_error_rate_pct: 100,
+    });
+  });
+
+  it("changes only the mode", async () => {
+    await runCanarySet({ flowErrorMode: "absolute" });
+    expect(api.patchCanary).toHaveBeenCalledWith("proj-1", {
+      flow_error_rate_mode: "absolute",
+    });
+  });
+
+  it("off clears the check with null", async () => {
+    await runCanarySet({ maxFlowErrorRate: "off" });
+    expect(api.patchCanary).toHaveBeenCalledWith("proj-1", {
+      max_flow_error_rate_pct: null,
+    });
+  });
+
+  it.each([
+    [{ maxFlowErrorRate: "-1" }, /from 0 to 100/],
+    [{ maxFlowErrorRate: "100.5" }, /from 0 to 100/],
+    [{ maxFlowErrorRate: "NaN" }, /from 0 to 100/],
+    [{ maxFlowErrorRate: "abc" }, /from 0 to 100/],
+    [{ maxFlowErrorRate: "" }, /from 0 to 100/],
+    [{ flowErrorMode: "relative" }, /Use absolute or delta/],
+    [{ flowErrorMode: "delta_vs_stable" }, /Use absolute or delta/],
+  ])("rejects %j without a request", async (options, message) => {
+    await expect(runCanarySet(options)).rejects.toThrow(message);
+    expect(api.patchCanary).not.toHaveBeenCalled();
   });
 });
 
@@ -207,7 +414,7 @@ describe("canary set", () => {
   });
 
   it.each([
-    [{}, /Provide --pods or --routing/],
+    [{}, /Provide --pods, --routing/],
     [{ pods: "x" }, /--canary-pods must be/],
     [{ routing: "customer-context" }, /--context-field is required/],
     [{ pods: "1", contextField: "a" }, /only be used with/],
