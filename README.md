@@ -494,7 +494,7 @@ voicethere projects voice-advanced set vad.adaptive.noiseMarginDb 9
 | `speakerGate.suppressShortBargeIn` | bool                            | `false`       |
 | `speakerGate.splitOnSpeakerChange` | bool                            | `false`       |
 | `speakerGate.recheckOnOther`       | bool                            | `true`        |
-| `speakerGate.recheckMaxWindows`    | whole number (platform: 1–24)   | `12`          |
+| `speakerGate.recheckMaxWindows`    | whole number (platform: 1–24)  | `12`          |
 | `speakerGate.threshold`            | above 0 and below 1             | `0.459`       |
 | `speakerGate.enrollSpeechMs`       | whole number (ms)               | `3000`        |
 | `speakerGate.checkSpeechMs`        | whole number (ms)               | `1500`        |
@@ -632,7 +632,7 @@ voicethere deployments metrics --since 7d
 
 Auto-abort is on by default. `--no-auto-abort` turns it off for a deploy. `--context-field` goes with `--routing customer-context` and is rejected otherwise. A canary deploy needs `--build-id` and the default `drain` mode. `canary promote` and `canary abort` ask for confirmation; pass `--yes` to skip the prompt, which is also required when there is no terminal.
 
-`--max-flow-error-rate <pct>` aborts the canary when its share of flow calls that hit an error passes the limit (0 to 100). `--flow-error-mode delta` (the default) compares against the stable build over the same period, so a limit of 5 allows a canary 5 points above the stable build; `absolute` compares the canary's rate with the limit alone. Both flags work on `deploy --canary-pods` and `canary set`. Only `canary set` accepts `--max-flow-error-rate off`, which stops the check. `canary status` shows the canary's and the stable build's flow error rate and most common error code since the canary started. A build with no flow calls shows `No flow calls` instead of a rate. An abort by this check ends with the reason "flow error rate above the limit".
+`--max-flow-error-rate <pct>` aborts the canary when its share of flow calls that hit an error passes the limit (0 to 100). `--flow-error-mode delta` (the default) compares against the stable build over the same period, so a limit of 5 allows a canary 5 points above the stable build; `absolute` compares the canary's rate with the limit alone. Both flags work on `deploy --canary-pods` and `canary set`. Only `canary set` accepts `--max-flow-error-rate off`, which stops the check. `canary status` shows the canary's and the stable build's flow error rate and most common error code since the canary started (the last 30 days for an older canary). A build with no flow calls shows `No flow calls` instead of a rate. An abort by this check ends with the reason "flow error rate above the limit".
 
 `deployments metrics` lists, for each build that ran sessions in the window, the sessions, failed sessions, failure rate and the most common failure reasons. `--since` takes `30m`, `24h` or `7d`; the default is `24h`.
 

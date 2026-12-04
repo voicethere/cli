@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   runCanaryAbort,
   runCanaryAutoAbort,
@@ -85,7 +85,7 @@ const flowRow = (build_id: string, over: Record<string, unknown> = {}) => ({
   flow_error_rate_pct: 15,
   flow_errors_total: 5,
   flow_errors_unhandled_total: 1,
-  top_flow_error_codes: [{ code: "tool_timeout", count: 4 }],
+  top_flow_error_codes: [{ code: "HTTP_TIMEOUT", count: 4 }],
   build: null,
   ...over,
 });
@@ -97,6 +97,14 @@ describe("canary status flow errors", () => {
     plan_max_pods: 3,
     pod_options: [],
   };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-25T10:00:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it("prints canary and stable rates with the top code", async () => {
     api.getCanary.mockResolvedValue(response);
@@ -110,7 +118,7 @@ describe("canary status flow errors", () => {
           flow_error_rate_pct: 2,
           sessions_with_flow_errors: 1,
           flow_sessions: 50,
-          top_flow_error_codes: [{ code: "bad_input", count: 1 }],
+          top_flow_error_codes: [{ code: "HTTP_503", count: 1 }],
         }),
       ],
     });
@@ -120,11 +128,12 @@ describe("canary status flow errors", () => {
       "proj-1",
       expect.objectContaining({ from: "2026-10-24T10:00:00Z" }),
     );
+    expect(text).toContain("flow errors:    off");
     expect(text).toContain(
-      "canary          15% (3 of 20 flow calls with errors, top code tool_timeout (4))",
+      "canary          15% (3 of 20 flow calls with errors, top code HTTP_TIMEOUT (4))",
     );
     expect(text).toContain(
-      "stable          2% (1 of 50 flow calls with errors, top code bad_input (1))",
+      "stable          2% (1 of 50 flow calls with errors, top code HTTP_503 (1))",
     );
   });
 
@@ -178,6 +187,29 @@ describe("canary status flow errors", () => {
     );
     expect(text).toContain("flow error rate above the limit");
     expect(text).not.toContain("canary_flow_error_rate");
+  });
+
+  it("clamps the metrics window to 30 days for an old canary", async () => {
+    vi.setSystemTime(new Date("2026-12-04T10:00:00Z"));
+    api.getCanary.mockResolvedValue(response);
+    api.getDeploymentMetrics.mockResolvedValue({ deployments: [] });
+    await runCanaryStatus({});
+    expect(api.getDeploymentMetrics).toHaveBeenCalledWith("proj-1", {
+      from: "2026-11-04T10:00:00.000Z",
+      to: "2026-12-04T10:00:00.000Z",
+    });
+    expect(out.join("\n")).toContain("(last 30 days)");
+  });
+
+  it("uses started_at with no note for a young canary", async () => {
+    api.getCanary.mockResolvedValue(response);
+    api.getDeploymentMetrics.mockResolvedValue({ deployments: [] });
+    await runCanaryStatus({});
+    expect(api.getDeploymentMetrics).toHaveBeenCalledWith(
+      "proj-1",
+      expect.objectContaining({ from: view.started_at }),
+    );
+    expect(out.join("\n")).not.toContain("(last 30 days)");
   });
 
   it("shows the absolute mode and off", async () => {

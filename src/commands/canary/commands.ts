@@ -86,20 +86,26 @@ export function formatCanaryView(canary: CanaryView): string[] {
   return lines;
 }
 
+/** The platform rejects metrics windows over 31 days. */
+const FLOW_WINDOW_MAX_MS = 30 * 86_400_000;
+
 async function flowErrorLines(
   api: Awaited<ReturnType<typeof connect>>["api"],
   projectId: string,
   canary: CanaryView,
 ): Promise<string[]> {
   try {
+    const to = canary.ended_at ?? new Date().toISOString();
+    const earliest = Date.parse(to) - FLOW_WINDOW_MAX_MS;
+    const clamped = Date.parse(canary.started_at) < earliest;
     const metrics = await api.getDeploymentMetrics(projectId, {
-      from: canary.started_at,
-      to: canary.ended_at ?? new Date().toISOString(),
+      from: clamped ? new Date(earliest).toISOString() : canary.started_at,
+      to,
     });
     const byBuild = (id: string) =>
       metrics.deployments.find((d) => d.build_id === id);
     return [
-      "Flow errors since the canary started:",
+      `Flow errors since the canary started${clamped ? " (last 30 days)" : ""}:`,
       ...formatFlowErrors("canary", byBuild(canary.canary_build_id)),
       ...formatFlowErrors("stable", byBuild(canary.stable_build_id)),
     ];
