@@ -5,7 +5,7 @@ import { localWorkerLimit } from "./vitest.workers";
 export default defineConfig(async () => ({
   test: {
     environment: "node",
-    include: ["src/**/*.test.ts", "vitest.workers.test.ts"],
+    include: ["src/**/*.test.ts", "vitest.workers.test.ts", "scripts/ci/*.test.mjs"],
     testTimeout: 15_000,
     // Caps local vitest workers across concurrent runs on one machine; no effect in CI.
     ...(await localWorkerLimit()),

@@ -86,7 +86,10 @@ jobs:
 
       - name: Publish to npm
         if: steps.exists.outputs.skip != 'true'
-        run: npm publish --access public
+        run: |
+          TAG="$(node scripts/ci/publish-dist-tag.mjs "${{ steps.version.outputs.version }}")"
+          echo "Publishing @voicethere/cli@${{ steps.version.outputs.version }} with dist-tag: ${TAG}"
+          npm publish --access public --tag "$TAG"
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
 
