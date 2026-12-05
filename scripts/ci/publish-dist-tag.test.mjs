@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
-import { chooseTag } from "./publish-dist-tag.mjs";
+import { chooseTag, currentLatestFromNpm } from "./publish-dist-tag.mjs";
 
 describe("chooseTag", () => {
   it("greater than current latest -> latest", () => {
@@ -39,5 +39,27 @@ describe("chooseTag", () => {
       encoding: "utf8",
     });
     expect(out).toBe("backport\n");
+  });
+});
+
+describe("currentLatestFromNpm", () => {
+  const failing = (stderr) => () => {
+    throw Object.assign(new Error("Command failed"), { status: 1, stderr });
+  };
+
+  it("E404 means never published: empty, so the tag is latest", () => {
+    const cur = currentLatestFromNpm("@x/y", failing("npm error code E404\nnpm error 404 Not Found"));
+    expect(cur).toBe("");
+    expect(chooseTag("0.1.0", cur)).toBe("latest");
+  });
+
+  it("any other failure propagates instead of counting as absent", () => {
+    expect(() => currentLatestFromNpm("@x/y", failing("npm error code ETIMEDOUT\nmore"))).toThrow(
+      /status 1.*ETIMEDOUT/,
+    );
+  });
+
+  it("returns the trimmed latest version", () => {
+    expect(currentLatestFromNpm("@x/y", () => "0.25.1\n")).toBe("0.25.1");
   });
 });
