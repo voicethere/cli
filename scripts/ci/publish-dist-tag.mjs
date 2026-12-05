@@ -36,14 +36,24 @@ export function chooseTag(version, currentLatest) {
   return compareCore(next, current) > 0 ? "latest" : "backport";
 }
 
-function currentLatestFromNpm(pkg) {
+function runNpmView(pkg) {
+  return execFileSync("npm", ["view", pkg, "dist-tags.latest", "--prefer-online"], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+}
+
+// Returns the current latest version, "" only when the package was never published
+// (E404). Any other failure throws: a failed read is not "absent".
+export function currentLatestFromNpm(pkg, run = runNpmView) {
   try {
-    return execFileSync("npm", ["view", pkg, "dist-tags.latest", "--prefer-online"], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    }).trim();
-  } catch {
-    return "";
+    return String(run(pkg)).trim();
+  } catch (err) {
+    const stderr = String(err?.stderr ?? "");
+    const stdout = String(err?.stdout ?? "");
+    if (/E404/.test(stderr) || /E404/.test(stdout)) return "";
+    const firstLine = stderr.split("\n").find((l) => l.trim()) ?? String(err?.message ?? err);
+    throw new Error(`npm view ${pkg} failed (status ${err?.status ?? "unknown"}): ${firstLine}`);
   }
 }
 
