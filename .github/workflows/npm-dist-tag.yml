@@ -1,0 +1,66 @@
+name: npm dist-tag
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Published @voicethere/cli version to tag (for example 0.25.1)"
+        required: true
+        type: string
+      tag:
+        description: "Dist-tag to set"
+        required: true
+        default: latest
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  dist-tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: https://registry.npmjs.org
+          scope: "@voicethere"
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Validate inputs
+        env:
+          V: ${{ inputs.version }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          if ! [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid version: $V" >&2
+            exit 1
+          fi
+          if ! [[ "$TAG" =~ ^[a-z][a-z0-9._-]*$ ]]; then
+            echo "Invalid tag: $TAG" >&2
+            exit 1
+          fi
+
+      - name: Check the version exists
+        env:
+          V: ${{ inputs.version }}
+        run: |
+          found="$(npm view "@voicethere/cli@${V}" version --prefer-online)"
+          if [ "$found" != "$V" ]; then
+            echo "@voicethere/cli@${V} is not on npm" >&2
+            exit 1
+          fi
+
+      - name: Set dist-tag
+        env:
+          V: ${{ inputs.version }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          echo "Setting dist-tag ${TAG} -> @voicethere/cli@${V}"
+          npm dist-tag add "@voicethere/cli@${V}" "$TAG"
+
+      - name: Show dist-tags
+        run: npm view @voicethere/cli dist-tags --prefer-online
