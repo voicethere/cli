@@ -6,6 +6,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+### Added
+
+- `voicethere projects npm-registries list`, `set <scope>` and `delete <scope>` map an npm scope such as `@acme` to a private registry for code compiles. `set` takes `--url`, a repeatable `--extra-host` for registries that serve downloads from another host, and `--token-secret <name>`, the name of an existing project secret that holds the registry token. The token itself is never a command argument.
+
 ## [0.25.1] - 2026-12-04
 
 ### Changed

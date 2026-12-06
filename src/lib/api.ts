@@ -503,6 +503,20 @@ export interface RegistryCredentialInput {
   password: string;
 }
 
+export interface NpmRegistryEntry {
+  scope: string;
+  registryUrl: string;
+  extraHosts: string[];
+  tokenSecretName: string | null;
+  updatedAt: string;
+}
+
+export interface NpmRegistryInput {
+  registryUrl: string;
+  extraHosts?: string[];
+  tokenSecretName?: string | null;
+}
+
 export type CanaryRoutingMode = "round_robin" | "customer_context";
 
 export type CanaryFlowErrorRateMode = "absolute" | "delta_vs_stable";
@@ -1793,6 +1807,34 @@ export class VoicethereApi {
     await this.request<Record<string, never>>(
       "DELETE",
       `/projects/${projectId}/registry-credentials/${encodeURIComponent(name)}`,
+    );
+  }
+
+  async listNpmRegistries(
+    projectId: string,
+  ): Promise<{ registries: NpmRegistryEntry[] }> {
+    return this.request<{ registries: NpmRegistryEntry[] }>(
+      "GET",
+      `/projects/${projectId}/npm-registries`,
+    );
+  }
+
+  async putNpmRegistry(
+    projectId: string,
+    scope: string,
+    input: NpmRegistryInput,
+  ): Promise<NpmRegistryEntry> {
+    return this.request<NpmRegistryEntry>(
+      "PUT",
+      `/projects/${projectId}/npm-registries/${encodeURIComponent(scope)}`,
+      { json: input },
+    );
+  }
+
+  async deleteNpmRegistry(projectId: string, scope: string): Promise<void> {
+    await this.request<Record<string, never>>(
+      "DELETE",
+      `/projects/${projectId}/npm-registries/${encodeURIComponent(scope)}`,
     );
   }
 

@@ -32,6 +32,11 @@ import {
   runProjectsServicesShow,
 } from "./commands/projects/services/commands.js";
 import {
+  runNpmRegistriesDelete,
+  runNpmRegistriesList,
+  runNpmRegistriesSet,
+} from "./commands/projects/npm-registries/commands.js";
+import {
   runRegistryCredentialsDelete,
   runRegistryCredentialsList,
   runRegistryCredentialsSet,
@@ -672,6 +677,71 @@ async function main(): Promise<void> {
         name,
         projectId: options.project,
       });
+    });
+
+  const npmRegistries = projects
+    .command("npm-registries")
+    .description(
+      "Map npm scopes to private package registries for code compiles",
+    );
+
+  npmRegistries
+    .command("list")
+    .description("List npm registry mappings (no tokens)")
+    .option("--project <id>", "Project UUID")
+    .option("--json", "Output JSON")
+    .action(async (options: { project?: string; json?: boolean }) => {
+      await runNpmRegistriesList({
+        projectId: options.project,
+        json: options.json,
+      });
+    });
+
+  npmRegistries
+    .command("set")
+    .description("Create or replace the registry for an npm scope")
+    .argument("<scope>", "npm scope, for example @acme")
+    .requiredOption("--url <https url>", "Registry URL (https, default port)")
+    .option(
+      "--extra-host <host>",
+      "Extra download host the registry needs (repeatable, at most 3)",
+      (value: string, previous: string[] = []) => [...previous, value],
+    )
+    .option(
+      "--token-secret <name>",
+      "Name of an existing project secret that holds the registry token",
+    )
+    .option("--project <id>", "Project UUID")
+    .option("--json", "Output JSON")
+    .action(
+      async (
+        scope: string,
+        options: {
+          url: string;
+          extraHost?: string[];
+          tokenSecret?: string;
+          project?: string;
+          json?: boolean;
+        },
+      ) => {
+        await runNpmRegistriesSet({
+          scope,
+          url: options.url,
+          extraHost: options.extraHost,
+          tokenSecret: options.tokenSecret,
+          projectId: options.project,
+          json: options.json,
+        });
+      },
+    );
+
+  npmRegistries
+    .command("delete")
+    .description("Delete the registry mapping for an npm scope")
+    .argument("<scope>", "npm scope, for example @acme")
+    .option("--project <id>", "Project UUID")
+    .action(async (scope: string, options: { project?: string }) => {
+      await runNpmRegistriesDelete({ scope, projectId: options.project });
     });
 
   const settings = projects
