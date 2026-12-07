@@ -16,7 +16,7 @@ Tag-driven npm publish via [`.github/workflows/ci.yml`](../.github/workflows/ci.
 ## One-time setup
 
 1. npm org member with publish rights on `@voicethere`
-2. GitHub repo secret **`NPM_TOKEN`** on `voicethere/cli`
+2. Publishing uses npm trusted publishing (OIDC): trusted publishers for `@voicethere/cli` on npmjs.com name this repo with `ci.yml` (publish) and `npm-dist-tag.yml` (dist-tag, with "Allow npm dist-tag"). There is no `NPM_TOKEN` secret.
 
 ## Release (recommended)
 
