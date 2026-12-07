@@ -72,6 +72,9 @@ jobs:
       - name: Package version guard tests
         run: bash scripts/ci/check-package-version.test.sh
 
+      - name: Trusted publishing guard tests
+        run: bash scripts/ci/trusted-publishing.test.sh
+
       - name: Typecheck, test, and build
         run: npm run test:ci
 
