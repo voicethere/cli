@@ -5,6 +5,8 @@ import { Command } from "commander";
 import { runApiKeysCreate } from "./commands/api-keys/create.js";
 import { runApiKeysList } from "./commands/api-keys/list.js";
 import { runApiKeysRevoke } from "./commands/api-keys/revoke.js";
+import { runWhatsappCancel } from "./commands/whatsapp/cancel.js";
+import { runWhatsappSend } from "./commands/whatsapp/send.js";
 import { runLogin } from "./commands/login.js";
 import { runOrgsList } from "./commands/orgs/list.js";
 import { runOrgsUse } from "./commands/orgs/use.js";
@@ -2140,6 +2142,84 @@ async function main(): Promise<void> {
         });
       },
     );
+
+  const whatsapp = program
+    .command("whatsapp")
+    .description("Send WhatsApp template messages");
+
+  whatsapp
+    .command("send")
+    .description(
+      "Send a WhatsApp template message, now or at a later time (up to 30 days ahead)",
+    )
+    .requiredOption("--connection <id>", "WhatsApp connection id")
+    .option("--to <number>", "Recipient phone number in E.164 format")
+    .option("--user-key <key>", "Recipient user key (instead of --to)")
+    .requiredOption("--template <name>", "Approved template name")
+    .requiredOption("--language <code>", "Template language code, e.g. en_US")
+    .option(
+      "--param <text>",
+      "Positional template parameter (repeat for more, in order)",
+      collect,
+      [],
+    )
+    .option(
+      "--param-name <name=text>",
+      "Named template parameter (repeatable)",
+      collect,
+      [],
+    )
+    .requiredOption(
+      "--opt-in-source <source>",
+      "Where the recipient gave consent: api or dashboard",
+    )
+    .option("--opt-in-at <iso>", "When consent was given (default: now)")
+    .option("--at <iso>", "Send at this time instead of now (ISO 8601)")
+    .option("--idempotency-key <key>", "Key that makes retries safe")
+    .option("--project <id>", "Project UUID (default: .voicethere/config.json)")
+    .option("--json", "Print the API response as JSON")
+    .action(
+      async (options: {
+        connection: string;
+        to?: string;
+        userKey?: string;
+        template: string;
+        language: string;
+        param?: string[];
+        paramName?: string[];
+        optInSource: string;
+        optInAt?: string;
+        at?: string;
+        idempotencyKey?: string;
+        project?: string;
+        json?: boolean;
+      }) => {
+        await runWhatsappSend({
+          connection: options.connection,
+          to: options.to,
+          userKey: options.userKey,
+          template: options.template,
+          language: options.language,
+          param: options.param,
+          paramName: options.paramName,
+          optInSource: options.optInSource,
+          optInAt: options.optInAt,
+          at: options.at,
+          idempotencyKey: options.idempotencyKey,
+          projectId: options.project,
+          json: options.json,
+        });
+      },
+    );
+
+  whatsapp
+    .command("cancel")
+    .description("Cancel a scheduled WhatsApp message")
+    .argument("<messageId>", "Message id returned by send")
+    .option("--project <id>", "Project UUID (default: .voicethere/config.json)")
+    .action(async (messageId: string, options: { project?: string }) => {
+      await runWhatsappCancel({ messageId, projectId: options.project });
+    });
 
   await program.parseAsync(process.argv);
 }

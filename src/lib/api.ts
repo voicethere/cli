@@ -1282,6 +1282,28 @@ export type VoiceThereWidgetConfigV1 = {
   mode?: "chat" | "voice";
 };
 
+export type WhatsappTemplateParameter = { name?: string; text: string };
+
+export interface WhatsappSendRequest {
+  connection_id: string;
+  to?: string;
+  user_key?: string;
+  template: {
+    name: string;
+    language: string;
+    parameters: WhatsappTemplateParameter[];
+  };
+  opt_in: { source: "api" | "dashboard"; recorded_at: string };
+  send_at?: string;
+  idempotency_key?: string;
+}
+
+export interface WhatsappSendResponse {
+  conversation_id: string;
+  message_id: string;
+  status: "queued" | "scheduled";
+}
+
 export interface ProjectWidgetConfigResponse {
   project_id: string;
   public_id: string;
@@ -2191,6 +2213,27 @@ export class VoicethereApi {
     return this.request<ConversationExportJobResponse>(
       "GET",
       `/projects/${projectId}/conversation/exports/${encodeURIComponent(jobId)}`,
+    );
+  }
+
+  async sendWhatsappMessage(
+    projectId: string,
+    body: WhatsappSendRequest,
+  ): Promise<WhatsappSendResponse> {
+    return this.request<WhatsappSendResponse>(
+      "POST",
+      `/projects/${projectId}/channels/whatsapp/conversations`,
+      { json: body },
+    );
+  }
+
+  async cancelWhatsappMessage(
+    projectId: string,
+    messageId: string,
+  ): Promise<void> {
+    await this.request<unknown>(
+      "DELETE",
+      `/projects/${projectId}/channels/whatsapp/messages/${encodeURIComponent(messageId)}`,
     );
   }
 

@@ -6,6 +6,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+### Added
+
+- `voicethere whatsapp send` sends an approved WhatsApp template message, now or at a later time with `--at` (up to 30 days ahead). Pass the recipient with `--to` or `--user-key`, template values with repeatable `--param` and `--param-name name=text`, and the consent you recorded with `--opt-in-source` and `--opt-in-at`. `--idempotency-key` makes retries safe.
+- `voicethere whatsapp cancel <messageId>` cancels a message that is still scheduled.
+
 ## [0.26.1] - 2026-12-07
 
 ### Changed
