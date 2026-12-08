@@ -396,6 +396,33 @@ Example: [`.voicethere/config.json.example`](./.voicethere/config.json.example)
 | `projects npm-registries list\|set <scope>\|delete <scope>`                                      | Private npm registry for a scope in code compiles; `set --url <https url> [--extra-host <host>] [--token-secret <name>]` (the token is a project secret, referenced by name only)                                                  |
 | `services build <name> --push <repo:tag> [--file] [--context] [--platform]`                      | Build and push an image with local Docker buildx, then set the service to the pushed digest                                                                                                                                        |
 
+## WhatsApp messages
+
+Send an approved WhatsApp template to a person who has agreed to hear from you. Both commands use the linked project, or `--project <id>`.
+
+```bash
+voicethere whatsapp send \
+  --connection <connectionId> \
+  --to +4915112345678 \
+  --template order_update --language en_US \
+  --param "Ada" --param "A-1042" \
+  --opt-in-source api \
+  --json
+```
+
+- Pass exactly one recipient: `--to` (a phone number, 7 to 15 digits, optional `+`) or `--user-key`.
+- `--param <text>` fills template placeholders in order. `--param-name <name>=<text>` fills named placeholders. Positional values go first.
+- `--opt-in-source api|dashboard` says where the recipient gave consent. `--opt-in-at <ISO>` records when (default: now). Only send to people who consented.
+- `--at <ISO>` schedules the message. It must be in the future and at most 30 days ahead. Without it the message is sent right away.
+- `--idempotency-key <key>` lets you retry a send without sending twice.
+- `--json` prints the API response (`conversation_id`, `message_id`, `status`).
+
+Cancel a message that is still scheduled:
+
+```bash
+voicethere whatsapp cancel <messageId>
+```
+
 ## Logging
 
 Progress and resolved paths go to **stderr** as `[voicethere] …` so **stdout** stays clean for JSON/tables (scripts can pipe stdout).
@@ -495,7 +522,7 @@ voicethere projects voice-advanced set vad.adaptive.noiseMarginDb 9
 | `speakerGate.suppressShortBargeIn` | bool                            | `false`       |
 | `speakerGate.splitOnSpeakerChange` | bool                            | `false`       |
 | `speakerGate.recheckOnOther`       | bool                            | `true`        |
-| `speakerGate.recheckMaxWindows`    | whole number (platform: 1–24)  | `12`          |
+| `speakerGate.recheckMaxWindows`    | whole number (platform: 1–24)   | `12`          |
 | `speakerGate.threshold`            | above 0 and below 1             | `0.459`       |
 | `speakerGate.enrollSpeechMs`       | whole number (ms)               | `3000`        |
 | `speakerGate.checkSpeechMs`        | whole number (ms)               | `1500`        |
