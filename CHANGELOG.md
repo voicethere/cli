@@ -6,6 +6,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+### Fixed
+
+- `voicethere whatsapp send` no longer requires `--opt-in-source`. It defaults to `api`, the only source an API-key caller can record. `--opt-in-source dashboard` is now rejected before any request is sent, instead of failing with a 400 from the API.
+
 ## [0.27.0] - 2026-12-08
 
 ### Added

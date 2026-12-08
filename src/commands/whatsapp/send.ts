@@ -5,7 +5,7 @@ import { createApiFromCredentials } from "../../lib/control-plane-auth.js";
 import { requireProjectId } from "../../lib/project-config.js";
 import { mapWhatsappError } from "./errors.js";
 
-export const WHATSAPP_OPT_IN_SOURCES = ["api", "dashboard"] as const;
+export const WHATSAPP_OPT_IN_SOURCES = ["api"] as const;
 export type WhatsappOptInSource = (typeof WHATSAPP_OPT_IN_SOURCES)[number];
 
 const PHONE_PATTERN = /^\+?[0-9]{7,15}$/;
@@ -24,7 +24,8 @@ export type WhatsappSendOptions = {
   param?: string[];
   /** Named template parameters as `name=text`. */
   paramName?: string[];
-  optInSource: string;
+  /** Defaults to `api`, the only source an API-key caller can record. */
+  optInSource?: string;
   optInAt?: string;
   at?: string;
   idempotencyKey?: string;
@@ -97,13 +98,10 @@ export function buildWhatsappSendBody(
     throw new Error("--language is required");
   }
 
-  if (
-    !(WHATSAPP_OPT_IN_SOURCES as readonly string[]).includes(
-      options.optInSource,
-    )
-  ) {
+  const optInSource = options.optInSource ?? "api";
+  if (!(WHATSAPP_OPT_IN_SOURCES as readonly string[]).includes(optInSource)) {
     throw new Error(
-      `--opt-in-source must be one of: ${WHATSAPP_OPT_IN_SOURCES.join(", ")}`,
+      `--opt-in-source only accepts "api": the CLI authenticates with an API key and can only record API opt-ins (got: ${optInSource})`,
     );
   }
   const optInAt = options.optInAt
@@ -133,7 +131,7 @@ export function buildWhatsappSendBody(
     connection_id: connection,
     template: { name: template, language, parameters },
     opt_in: {
-      source: options.optInSource as WhatsappOptInSource,
+      source: optInSource as WhatsappOptInSource,
       recorded_at: optInAt.toISOString(),
     },
   };

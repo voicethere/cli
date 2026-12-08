@@ -66,6 +66,11 @@ describe("whatsapp send", () => {
     );
   });
 
+  it("sends source api on the wire when --opt-in-source is omitted", async () => {
+    await runWhatsappSend(base({ optInSource: undefined }));
+    expect(sendWhatsappMessage.mock.calls[0][1].opt_in.source).toBe("api");
+  });
+
   it("posts --user-key instead of to, and defaults opt-in time to now", async () => {
     await runWhatsappSend(
       base({ to: undefined, userKey: "user-9", optInAt: undefined }),
@@ -144,7 +149,12 @@ describe("whatsapp send", () => {
     ["both --to and --user-key", { userKey: "u" }, /exactly one/],
     ["a bad phone number", { to: "12ab" }, /E\.164/],
     ["a too short number", { to: "+123456" }, /E\.164/],
-    ["a bad opt-in source", { optInSource: "sms" }, /api, dashboard/],
+    ["a bad opt-in source", { optInSource: "sms" }, /only accepts "api"/],
+    [
+      "the dashboard opt-in source",
+      { optInSource: "dashboard" },
+      /only accepts "api"/,
+    ],
     ["a bad --at", { at: "tomorrow" }, /--at must be an ISO/],
     ["--at in the past", { at: "2026-12-08T09:00:00Z" }, /in the future/],
     ["--at past 30 days", { at: "2027-01-08T10:00:01Z" }, /30 days/],

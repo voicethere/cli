@@ -2169,9 +2169,10 @@ async function main(): Promise<void> {
       collect,
       [],
     )
-    .requiredOption(
+    .option(
       "--opt-in-source <source>",
-      "Where the recipient gave consent: api or dashboard",
+      "Where the consent was recorded; the CLI can only record api opt-ins",
+      "api",
     )
     .option("--opt-in-at <iso>", "When consent was given (default: now)")
     .option("--at <iso>", "Send at this time instead of now (ISO 8601)")
