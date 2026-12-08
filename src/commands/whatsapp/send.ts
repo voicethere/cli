@@ -11,6 +11,7 @@ export type WhatsappOptInSource = (typeof WHATSAPP_OPT_IN_SOURCES)[number];
 const PHONE_PATTERN = /^\+?[0-9]{7,15}$/;
 const ISO_PATTERN =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+const OPT_IN_SKEW_MS = 5 * 60 * 1000;
 const MAX_SCHEDULE_AHEAD_MS = 30 * 24 * 60 * 60 * 1000;
 
 export type WhatsappSendOptions = {
@@ -35,11 +36,23 @@ export type WhatsappSendOptions = {
 
 function parseIso(value: string, flag: string): Date {
   const trimmed = value.trim();
-  const date = new Date(trimmed);
-  if (!ISO_PATTERN.test(trimmed) || Number.isNaN(date.getTime())) {
-    throw new Error(
+  const fail = () =>
+    new Error(
       `${flag} must be an ISO 8601 timestamp with a time zone, for example 2026-12-24T09:00:00Z`,
     );
+  const date = new Date(trimmed);
+  if (!ISO_PATTERN.test(trimmed) || Number.isNaN(date.getTime())) {
+    throw fail();
+  }
+  // Reject impossible dates such as 2026-02-30: the parser rolls them over.
+  const [y, m, d] = trimmed.slice(0, 10).split("-").map(Number);
+  const probe = new Date(Date.UTC(y, m - 1, d));
+  if (
+    probe.getUTCFullYear() !== y ||
+    probe.getUTCMonth() !== m - 1 ||
+    probe.getUTCDate() !== d
+  ) {
+    throw fail();
   }
   return date;
 }
@@ -96,6 +109,9 @@ export function buildWhatsappSendBody(
   const optInAt = options.optInAt
     ? parseIso(options.optInAt, "--opt-in-at")
     : now;
+  if (optInAt.getTime() - now.getTime() > OPT_IN_SKEW_MS) {
+    throw new Error("--opt-in-at cannot be in the future");
+  }
 
   let sendAt: Date | undefined;
   if (options.at) {

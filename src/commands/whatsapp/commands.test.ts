@@ -149,12 +149,44 @@ describe("whatsapp send", () => {
     ["--at in the past", { at: "2026-12-08T09:00:00Z" }, /in the future/],
     ["--at past 30 days", { at: "2027-01-08T10:00:01Z" }, /30 days/],
     ["a bad --opt-in-at", { optInAt: "yesterday" }, /--opt-in-at/],
+    ["a number with spaces", { to: "+49 151 1234567" }, /E\.164/],
+    ["a number with dashes", { to: "+49-1511234567" }, /E\.164/],
+    ["a 16 digit number", { to: "+1234567890123456" }, /E\.164/],
+    ["a blank connection", { connection: "  " }, /--connection is required/],
+    ["a blank template", { template: " " }, /--template is required/],
+    ["an empty language", { language: "" }, /--language is required/],
+    ["an empty named param text", { paramName: ["name="] }, /<name>=<text>/],
+    [
+      "--at without a zone",
+      { at: "2026-12-09T09:00:00" },
+      /--at must be an ISO/,
+    ],
+    [
+      "an impossible --at date",
+      { at: "2026-02-30T00:00:00Z" },
+      /--at must be an ISO/,
+    ],
+    [
+      "an impossible --opt-in-at date",
+      { optInAt: "2026-02-30T00:00:00Z" },
+      /--opt-in-at must be an ISO/,
+    ],
+    [
+      "--opt-in-at in the future",
+      { optInAt: "2026-12-08T10:05:01Z" },
+      /--opt-in-at cannot be in the future/,
+    ],
     ["a malformed named param", { paramName: ["novalue"] }, /<name>=<text>/],
   ])("rejects %s without a request", async (_label, overrides, pattern) => {
     await expect(
       runWhatsappSend(base(overrides as Partial<WhatsappSendOptions>)),
     ).rejects.toThrow(pattern);
     expect(sendWhatsappMessage).not.toHaveBeenCalled();
+  });
+
+  it("accepts --opt-in-at within the 5 minute clock-skew allowance", async () => {
+    await runWhatsappSend(base({ optInAt: "2026-12-08T10:05:00Z" }));
+    expect(sendWhatsappMessage).toHaveBeenCalledTimes(1);
   });
 
   it("accepts --at exactly 30 days ahead and a number without plus", async () => {
@@ -178,6 +210,13 @@ describe("whatsapp cancel", () => {
     await runWhatsappCancel({ messageId: "msg-1", projectId: "proj-1" });
     expect(cancelWhatsappMessage).toHaveBeenCalledWith("proj-1", "msg-1");
     expect(logSpy).toHaveBeenCalledWith("WhatsApp message msg-1 cancelled");
+  });
+
+  it("rejects an empty message id without a request", async () => {
+    await expect(
+      runWhatsappCancel({ messageId: "  ", projectId: "p" }),
+    ).rejects.toThrow(/message id is required/);
+    expect(cancelWhatsappMessage).not.toHaveBeenCalled();
   });
 
   it.each([

@@ -522,7 +522,7 @@ voicethere projects voice-advanced set vad.adaptive.noiseMarginDb 9
 | `speakerGate.suppressShortBargeIn` | bool                            | `false`       |
 | `speakerGate.splitOnSpeakerChange` | bool                            | `false`       |
 | `speakerGate.recheckOnOther`       | bool                            | `true`        |
-| `speakerGate.recheckMaxWindows`    | whole number (platform: 1–24)   | `12`          |
+| `speakerGate.recheckMaxWindows`    | whole number (platform: 1–24)  | `12`          |
 | `speakerGate.threshold`            | above 0 and below 1             | `0.459`       |
 | `speakerGate.enrollSpeechMs`       | whole number (ms)               | `3000`        |
 | `speakerGate.checkSpeechMs`        | whole number (ms)               | `1500`        |
