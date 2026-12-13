@@ -6,6 +6,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+### Added
+
+- `projects conversation delete <id> --channel whatsapp|telegram` deletes a messaging conversation with its messages and stored media.
+- `projects voice-uploads list` and `projects voice-uploads delete` list and delete Telegram voice uploads per conversation, per contact, one by one (`--force`), or the unreferenced ones of a connection (`--unreferenced --connection`, reports `skipped_recent`). Destructive commands ask for confirmation; `--yes` skips it and a non-interactive run without it refuses.
+
 ## [0.27.1] - 2026-12-08
 
 ### Fixed

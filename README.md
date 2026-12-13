@@ -374,6 +374,9 @@ Example: [`.voicethere/config.json.example`](./.voicethere/config.json.example)
 | `projects conversation list [--q] [--json]`                                                      | Stored voice transcripts; `--q` searches turn text or session id                                                                                                                                                                   |
 | `projects conversation get <sessionId>`                                                          | Full turn timeline for one session                                                                                                                                                                                                 |
 | `projects conversation search <query>`                                                           | Alias for `conversation list --q`                                                                                                                                                                                                  |
+| `projects conversation delete <id> --channel <ch>`                                               | Delete a WhatsApp/Telegram conversation and its media |
+| `projects voice-uploads list [--conversation <id>]`                                              | Telegram voice uploads and who references them |
+| `projects voice-uploads delete <name>\|--conversation\|--contact`                                | Delete voice uploads (`--force`, `--unreferenced`, `--yes`) |
 | `projects widget show`                                                                           | Embed widget draft, publish status, and CDN config URL                                                                                                                                                                             |
 | `projects widget set`                                                                            | Update widget draft (preset, position, mode, theme, labels)                                                                                                                                                                        |
 | `projects widget deploy [--wait]`                                                                | Publish widget config to CDN                                                                                                                                                                                                       |
@@ -676,6 +679,26 @@ voicethere projects conversation get orch-session-abc123 --json
 ```
 
 Use `projects session-settings set conversation_history_enabled false` to stop storing new transcripts.
+
+## Messaging conversations and voice uploads
+
+Delete one WhatsApp or Telegram conversation, with its messages and stored media:
+
+```bash
+voicethere projects conversation delete <conversationId> --channel telegram
+```
+
+Telegram voice uploads are kept after sending. List them and delete them per conversation, per contact, or one by one (the name is `<connection id>:<file>` as `list` shows it):
+
+```bash
+voicethere projects voice-uploads list --conversation <conversationId>
+voicethere projects voice-uploads delete --conversation <conversationId>
+voicethere projects voice-uploads delete --contact <contactId>
+voicethere projects voice-uploads delete <connectionId>:<file> [--force]
+voicethere projects voice-uploads delete --unreferenced --connection <connectionId>
+```
+
+Every delete prints `deleted` and `kept_referenced`. An upload that a message outside the scope still references is kept; `--force` on a single upload deletes it anyway and clears those messages' media. `--unreferenced` skips uploads younger than 15 minutes and reports them as `skipped_recent`; if `truncated` is printed, run it again. Deletes ask for confirmation in a terminal; pass `--yes` to skip the prompt. Without a terminal and without `--yes` they refuse.
 
 ## Embed widget
 

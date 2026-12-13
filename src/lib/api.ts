@@ -1282,6 +1282,34 @@ export type VoiceThereWidgetConfigV1 = {
   mode?: "chat" | "voice";
 };
 
+export type MessagingChannel = "whatsapp" | "telegram";
+
+export interface DeleteMessagingConversationResponse {
+  deleted: true;
+  voice_uploads_deleted: number;
+  voice_uploads_kept_referenced: number;
+}
+
+export interface VoiceUploadCounts {
+  deleted: number;
+  kept_referenced: number;
+  truncated?: boolean;
+  skipped_recent?: number;
+}
+
+export interface VoiceUpload {
+  name: string;
+  connection_id: string;
+  bytes: number | null;
+  created_at: string | null;
+  conversation_ids: string[];
+}
+
+export interface ListVoiceUploadsResponse {
+  uploads: VoiceUpload[];
+  truncated: boolean;
+}
+
 export type WhatsappTemplateParameter = { name?: string; text: string };
 
 export interface WhatsappSendRequest {
@@ -2213,6 +2241,72 @@ export class VoicethereApi {
     return this.request<ConversationExportJobResponse>(
       "GET",
       `/projects/${projectId}/conversation/exports/${encodeURIComponent(jobId)}`,
+    );
+  }
+
+  async deleteMessagingConversation(
+    projectId: string,
+    channel: MessagingChannel,
+    conversationId: string,
+  ): Promise<DeleteMessagingConversationResponse> {
+    return this.request<DeleteMessagingConversationResponse>(
+      "DELETE",
+      `/projects/${projectId}/channels/${channel}/conversations/${encodeURIComponent(conversationId)}`,
+    );
+  }
+
+  async listVoiceUploads(
+    projectId: string,
+    query: { connection?: string; conversation?: string } = {},
+  ): Promise<ListVoiceUploadsResponse> {
+    const params = new URLSearchParams();
+    if (query.connection) params.set("connection", query.connection);
+    if (query.conversation) params.set("conversation", query.conversation);
+    const qs = params.toString();
+    return this.request<ListVoiceUploadsResponse>(
+      "GET",
+      `/projects/${projectId}/channels/telegram/voice-uploads${qs ? `?${qs}` : ""}`,
+    );
+  }
+
+  async deleteConversationVoiceUploads(
+    projectId: string,
+    conversationId: string,
+  ): Promise<VoiceUploadCounts> {
+    return this.request<VoiceUploadCounts>(
+      "DELETE",
+      `/projects/${projectId}/channels/telegram/conversations/${encodeURIComponent(conversationId)}/voice-uploads`,
+    );
+  }
+
+  async deleteContactVoiceUploads(
+    projectId: string,
+    contactId: string,
+  ): Promise<VoiceUploadCounts> {
+    return this.request<VoiceUploadCounts>(
+      "DELETE",
+      `/projects/${projectId}/contacts/${encodeURIComponent(contactId)}/voice-uploads`,
+    );
+  }
+
+  async deleteVoiceUpload(
+    projectId: string,
+    objectName: string,
+    options: { force?: boolean } = {},
+  ): Promise<VoiceUploadCounts> {
+    return this.request<VoiceUploadCounts>(
+      "DELETE",
+      `/projects/${projectId}/channels/telegram/voice-uploads/${encodeURIComponent(objectName)}${options.force ? "?force=true" : ""}`,
+    );
+  }
+
+  async deleteUnreferencedVoiceUploads(
+    projectId: string,
+    connectionId: string,
+  ): Promise<VoiceUploadCounts> {
+    return this.request<VoiceUploadCounts>(
+      "DELETE",
+      `/projects/${projectId}/channels/telegram/voice-uploads?unreferenced=true&connection=${encodeURIComponent(connectionId)}`,
     );
   }
 
