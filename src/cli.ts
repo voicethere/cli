@@ -64,6 +64,11 @@ import {
   runProjectsConversationList,
   runProjectsConversationSearch,
 } from "./commands/projects/conversation/commands.js";
+import { runProjectsConversationDelete } from "./commands/projects/conversation/delete.js";
+import {
+  runVoiceUploadsDelete,
+  runVoiceUploadsList,
+} from "./commands/projects/voice-uploads/commands.js";
 import {
   runProjectsWidgetDeploy,
   runProjectsWidgetSet,
@@ -1158,6 +1163,117 @@ async function main(): Promise<void> {
           period: options.period,
           from: options.from,
           to: options.to,
+          json: options.json,
+        });
+      },
+    );
+
+  conversation
+    .command("delete")
+    .description(
+      "Delete a WhatsApp or Telegram conversation with its messages and stored media",
+    )
+    .argument("<id>", "Messaging conversation id")
+    .requiredOption("--channel <channel>", "whatsapp or telegram")
+    .option("--project <id>", "Project UUID")
+    .option("--yes", "Skip the confirmation prompt")
+    .option("--json", "Output JSON")
+    .action(
+      async (
+        id: string,
+        options: {
+          channel: string;
+          project?: string;
+          yes?: boolean;
+          json?: boolean;
+        },
+      ) => {
+        await runProjectsConversationDelete({
+          projectId: options.project,
+          conversationId: id,
+          channel: options.channel,
+          yes: options.yes,
+          json: options.json,
+        });
+      },
+    );
+
+  const voiceUploads = projects
+    .command("voice-uploads")
+    .description("List and delete Telegram voice uploads");
+
+  voiceUploads
+    .command("list")
+    .description("List Telegram voice uploads and the conversations using them")
+    .option("--conversation <id>", "Only uploads sent in this conversation")
+    .option("--connection <id>", "Only uploads of this Telegram connection")
+    .option("--project <id>", "Project UUID")
+    .option("--json", "Output JSON")
+    .action(
+      async (options: {
+        conversation?: string;
+        connection?: string;
+        project?: string;
+        json?: boolean;
+      }) => {
+        await runVoiceUploadsList({
+          projectId: options.project,
+          conversation: options.conversation,
+          connection: options.connection,
+          json: options.json,
+        });
+      },
+    );
+
+  voiceUploads
+    .command("delete")
+    .description(
+      "Delete voice uploads of one conversation, one contact, one object, or the unreferenced ones",
+    )
+    .argument(
+      "[objectName]",
+      "One upload, named <connection id>:<file> as list shows it",
+    )
+    .option("--conversation <id>", "Delete the uploads this conversation sent")
+    .option(
+      "--contact <id>",
+      "Delete the uploads of this contact's conversations",
+    )
+    .option(
+      "--unreferenced",
+      "Delete uploads no message references (needs --connection)",
+    )
+    .option("--connection <id>", "Telegram connection for --unreferenced")
+    .option(
+      "--force",
+      "With <objectName>: also delete if messages still reference it",
+    )
+    .option("--project <id>", "Project UUID")
+    .option("--yes", "Skip the confirmation prompt")
+    .option("--json", "Output JSON")
+    .action(
+      async (
+        objectName: string | undefined,
+        options: {
+          conversation?: string;
+          contact?: string;
+          unreferenced?: boolean;
+          connection?: string;
+          force?: boolean;
+          project?: string;
+          yes?: boolean;
+          json?: boolean;
+        },
+      ) => {
+        await runVoiceUploadsDelete({
+          projectId: options.project,
+          objectName,
+          conversation: options.conversation,
+          contact: options.contact,
+          unreferenced: options.unreferenced,
+          connection: options.connection,
+          force: options.force,
+          yes: options.yes,
           json: options.json,
         });
       },
