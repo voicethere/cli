@@ -14,8 +14,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ### Changed
 
-- New workspaces from `init` pin `@voicethere/agent` `^0.59.0`.
-- The CLI now uses `@voicethere/agent` 0.59.0. `init` offers three more templates: `airline-support`, `whatsapp-voice-or-text` and `telegram-voice-or-text`.
+- New workspaces from `init` pin `@voicethere/agent` `^0.60.0`.
+- The CLI now uses `@voicethere/agent` 0.60.0. `init` offers three more templates: `airline-support`, `whatsapp-voice-or-text` and `telegram-voice-or-text`.
+- With `@voicethere/agent` 0.60.0, a flow that switches the voice language speaks a short wait message while the new language starts up, and takes its error path after 25 seconds.
 - `flow import` accepts flow files with version 2. Before, it rejected them with `FLOW_VERSION_UNSUPPORTED`.
 
 ### Fixed
