@@ -5,7 +5,7 @@ import {
 } from "./project-templates.js";
 
 /** Customer workspace pin — may differ from the CLI runtime `@voicethere/agent` dependency. */
-export const CUSTOMER_AGENT_VERSION = "0.60.0";
+export const CUSTOMER_AGENT_VERSION = "0.61.0";
 
 export interface BuildCustomerPackageJsonOptions {
   templateId: string;
