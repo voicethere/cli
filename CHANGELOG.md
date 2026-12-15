@@ -6,6 +6,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+### Fixed
+
+- `source pull` validates file paths before writing and refuses paths outside the project folder or inside `.git` or `.voicethere`.
+
 ## [0.28.0] - 2026-12-13
 
 ### Added
