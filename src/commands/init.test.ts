@@ -341,6 +341,46 @@ describe("runInit", () => {
     );
   });
 
+  it("init prints the agent version warning on stderr after the cloud save", async () => {
+    putProjectSource.mockResolvedValue({
+      project_id: "proj-init",
+      entry_path: "echo/agent.ts",
+      files: [],
+      revision: 1,
+      agent_version_warning: {
+        level: "unsupported",
+        resolved_version: "0.55.0",
+        latest_version: "0.58.0",
+        required_version: "0.58.0",
+        message: "Agent too old.",
+      },
+    });
+    await runInit({
+      dir: join(tempDir, "warn-echo"),
+      name: "Warn Echo",
+      template: "echo",
+      noInstall: true,
+    });
+    expect(console.error).toHaveBeenCalledWith(
+      "[voicethere] Warning: Agent too old.",
+    );
+  });
+
+  it("init prints no warning line when the field is absent", async () => {
+    await runInit({
+      dir: join(tempDir, "quiet-echo"),
+      name: "Quiet Echo",
+      template: "echo",
+      noInstall: true,
+    });
+    const stderr = vi
+      .mocked(console.error)
+      .mock.calls.map((call) => String(call[0]));
+    expect(stderr.some((l) => /^\[voicethere\] (Hint|Warning): /.test(l))).toBe(
+      false,
+    );
+  });
+
   it("refuses existing package.json without --force", async () => {
     const target = join(tempDir, "existing");
     await mkdir(target, { recursive: true });

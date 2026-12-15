@@ -8,11 +8,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ### Added
 
-- `source push`, `source restore`, `build upload` and `deploy` print the API's agent version hint or warning on stderr when the project or build uses an outdated `@voicethere/agent`, or one too old for a trigger entry. Stdout and exit codes are unchanged. `build upload` sends the installed agent version as `agent_version`.
+- `source push`, `source restore`, `flow import`, `init` (when it saves your source to the cloud), `build upload` and `deploy` print the API's agent version hint or warning on stderr when the project or build uses an outdated `@voicethere/agent`, or one too old for a trigger entry. Stdout and exit codes are unchanged. `build upload` sends the installed agent version as `agent_version`.
 
 ### Changed
 
 - New workspaces from `init` pin `@voicethere/agent` `^0.58.0`.
+- The CLI now uses `@voicethere/agent` 0.58.0. `init` offers three more templates: `airline-support`, `whatsapp-voice-or-text` and `telegram-voice-or-text`.
+- `flow import` accepts flow files with version 2. Before, it rejected them with `FLOW_VERSION_UNSUPPORTED`.
 
 ## [0.28.0] - 2026-12-13
 

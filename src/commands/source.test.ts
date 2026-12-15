@@ -509,7 +509,9 @@ describe("source push/pull", () => {
       const stderr = vi
         .mocked(console.error)
         .mock.calls.map((call) => String(call[0]));
-      expect(stderr.some((line) => /^\[voicethere\] (Hint|Warning): /.test(line))).toBe(false);
+      expect(
+        stderr.some((line) => /^\[voicethere\] (Hint|Warning): /.test(line)),
+      ).toBe(false);
     });
   });
 });

@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { access, mkdir, stat, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 
+import { printAgentVersionWarning } from "../lib/agent-version.js";
 import { slugifyName } from "./projects/create.js";
 import { createApiFromCredentials } from "../lib/control-plane-auth.js";
 import { requireCredentials } from "../lib/config.js";
@@ -165,6 +166,7 @@ export async function runInit(options: InitOptions = {}): Promise<void> {
       revision: remote.revision,
     });
     logVerbose(`source revision: ${remote.revision} → ${updated.revision}`);
+    printAgentVersionWarning(updated);
   }
 
   if (!options.noInstall) {

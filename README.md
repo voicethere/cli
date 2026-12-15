@@ -334,9 +334,11 @@ Some failures are retried automatically before they count as failed. While that 
 
 In every case the command exits with code 1. `deployments show <id>` prints a `Failure:` line under the header, so you can look up the reason later. Against an older API version that sends no failure details, `deploy --wait` prints the error text it receives, as before.
 
+Use **`build promote`** alone when you only need to update the control plane (e.g. smoke tests); use **`deploy --wait`** for anything that must run on staging runners.
+
 ### Agent version hints
 
-`source push`, `source restore`, `build upload` and `deploy` print a line on stderr when the `@voicethere/agent` version your project or build uses is older than the latest release, or too old to run a trigger entry in your flow:
+`source push`, `source restore`, `flow import`, `init` (when it saves your source to the cloud), `build upload` and `deploy` print a line on stderr when the `@voicethere/agent` version your project or build uses is older than the latest release, or too old to run a trigger entry in your flow:
 
 ```text
 [voicethere] Hint: This project uses @voicethere/agent 0.55.0. The latest version is 0.58.0. To update, change the version in package.json.
@@ -344,8 +346,6 @@ In every case the command exits with code 1. `deployments show <id>` prints a `F
 ```
 
 Nothing is blocked, the exit code does not change, stdout stays the same (`build upload --print-id` still prints only the id), and your `package.json` is never rewritten. `build upload` sends the installed `@voicethere/agent` version (from `node_modules`) so the API can judge the bundle. An API that does not send the field prints nothing.
-
-Use **`build promote`** alone when you only need to update the control plane (e.g. smoke tests); use **`deploy --wait`** for anything that must run on staging runners.
 
 ## Repo config (version control)
 

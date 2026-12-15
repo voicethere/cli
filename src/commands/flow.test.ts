@@ -179,6 +179,65 @@ describe("flow export/import", () => {
     expect(console.log).toHaveBeenCalledWith("8");
   });
 
+  it("import accepts a version 2 flow", async () => {
+    const file = join(dir, "voicethere.flow.json");
+    const text = `${JSON.stringify({ ...VALID_FLOW, version: 2 }, null, 2)}\n`;
+    await writeFile(file, text);
+    getProjectSource.mockResolvedValue(workspace());
+    putProjectSource.mockResolvedValue({ ...workspace(), revision: 8 });
+
+    await runFlowImport(file, { projectId: "proj-x" });
+
+    expect(putProjectSource).toHaveBeenCalledTimes(1);
+    const files = putProjectSource.mock.calls[0]![1].files as {
+      path: string;
+      content: string;
+    }[];
+    expect(files.find((f) => f.path === "voicethere.flow.json")?.content).toBe(
+      text,
+    );
+  });
+
+  it("import prints the agent version warning on stderr only", async () => {
+    const file = join(dir, "voicethere.flow.json");
+    await writeFile(file, `${JSON.stringify(VALID_FLOW, null, 2)}\n`);
+    getProjectSource.mockResolvedValue(workspace());
+    putProjectSource.mockResolvedValue({
+      ...workspace(),
+      revision: 8,
+      agent_version_warning: {
+        level: "unsupported",
+        resolved_version: "0.55.0",
+        latest_version: "0.58.0",
+        required_version: "0.58.0",
+        message: "Agent too old.",
+      },
+    });
+
+    await runFlowImport(file, { projectId: "proj-x" });
+
+    expect(console.error).toHaveBeenCalledWith(
+      "[voicethere] Warning: Agent too old.",
+    );
+    expect(vi.mocked(console.log).mock.calls).toEqual([["8"]]);
+  });
+
+  it("import prints no warning line when the field is absent", async () => {
+    const file = join(dir, "voicethere.flow.json");
+    await writeFile(file, `${JSON.stringify(VALID_FLOW, null, 2)}\n`);
+    getProjectSource.mockResolvedValue(workspace());
+    putProjectSource.mockResolvedValue({ ...workspace(), revision: 8 });
+
+    await runFlowImport(file, { projectId: "proj-x" });
+
+    const stderr = vi
+      .mocked(console.error)
+      .mock.calls.map((call) => String(call[0]));
+    expect(stderr.some((l) => /^\[voicethere\] (Hint|Warning): /.test(l))).toBe(
+      false,
+    );
+  });
+
   it("import uploads the sibling mocks file", async () => {
     const file = join(dir, "voicethere.flow.json");
     const text = `${JSON.stringify(VALID_FLOW)}\n`;

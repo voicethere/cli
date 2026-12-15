@@ -1,3 +1,4 @@
+import { printAgentVersionWarning } from "../lib/agent-version.js";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 
@@ -175,6 +176,7 @@ export async function runFlowImport(
     });
     logCommandInfo(`source revision: ${updated.revision}`);
     console.log(String(updated.revision));
+    printAgentVersionWarning(updated);
   } catch (error) {
     if (error instanceof ApiError && error.status === 409) {
       throw new Error(FLOW_CONFLICT_MESSAGE);
