@@ -22,22 +22,32 @@ describe("resolveWorkspaceFilePath", () => {
     ["../a.ts"],
     ["src/../../a.ts"],
     ["..\\a.ts"],
+    [".. /a.ts"],
     ["/etc/a.ts"],
     ["C:\\a.ts"],
     [""],
     ["a\0b.ts"],
   ])("refuses %j as outside the project folder", (p) => {
     expect(() => resolveWorkspaceFilePath(root, p)).toThrow(
-      /Refusing to write/,
+      /outside the project folder/,
     );
   });
 
-  it.each([[".git/hooks/x"], ["sub/.GIT/x"], [".voicethere/config.json"]])(
-    "refuses reserved folder %j",
-    (p) => {
-      expect(() => resolveWorkspaceFilePath(root, p)).toThrow(
-        /reserved folder/,
-      );
-    },
-  );
+  it.each([
+    [".git/hooks/x"],
+    ["sub/.GIT/x"],
+    [".voicethere/config.json"],
+    [".git./x"],
+    [".git /x"],
+    [".git::$INDEX_ALLOCATION/x"],
+    ["git~1/x"],
+  ])("refuses reserved name %j", (p) => {
+    expect(() => resolveWorkspaceFilePath(root, p)).toThrow(/reserved name/);
+  });
+
+  it("escapes control characters in the message", () => {
+    expect(() => resolveWorkspaceFilePath(root, "../a\u001b.ts")).toThrow(
+      'Refusing to write "../a\\u001b.ts"',
+    );
+  });
 });

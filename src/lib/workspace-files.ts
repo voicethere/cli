@@ -137,8 +137,9 @@ export function resolveWorkspaceFilePath(
   rootDir: string,
   filePath: string,
 ): string {
+  const shown = JSON.stringify(filePath);
   const outside = new Error(
-    `Refusing to write "${filePath}": the path is outside the project folder`,
+    `Refusing to write ${shown}: the path is outside the project folder`,
   );
   if (
     filePath === "" ||
@@ -148,17 +149,27 @@ export function resolveWorkspaceFilePath(
   ) {
     throw outside;
   }
-  const segments = filePath.replace(/\\/g, "/").split("/");
+  // Windows ignores trailing dots and spaces in a name, so compare without them.
+  const segments = filePath
+    .replace(/\\/g, "/")
+    .split("/")
+    .map((segment) => {
+      if (segment === "" || segment === ".") return segment;
+      return segment.replace(/[. ]+$/, "").toLowerCase() || "..";
+    });
   if (segments.includes("..")) {
     throw outside;
   }
   if (
-    segments.some((segment) => {
-      const lower = segment.toLowerCase();
-      return lower === ".git" || lower === ".voicethere";
-    })
+    segments.some(
+      (segment) =>
+        segment === ".git" ||
+        segment === ".voicethere" ||
+        segment.includes(":") ||
+        /^[^.]*~\d+$/.test(segment),
+    )
   ) {
-    throw new Error(`Refusing to write "${filePath}": reserved folder`);
+    throw new Error(`Refusing to write ${shown}: reserved name`);
   }
   const root = resolve(rootDir);
   const target = resolve(root, filePath);
