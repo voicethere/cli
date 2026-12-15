@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -26,6 +26,7 @@ vi.mock("../../lib/project-config.js", () => ({
   resolveBundlePathDetailed: (...args: unknown[]) =>
     resolveBundlePathDetailed(...args),
   assertBundleExists: (...args: unknown[]) => assertBundleExists(...args),
+  repoRootFromConfigPath: (configPath: string) => join(configPath, "..", ".."),
 }));
 
 vi.mock("./validate.js", () => ({
@@ -116,5 +117,81 @@ describe("runBuildUpload", () => {
     expect(console.log).toHaveBeenCalledWith(
       "550e8400-e29b-41d4-a716-446655440000",
     );
+  });
+
+  it("prints the warning on stderr and keeps --print-id stdout to the id", async () => {
+    uploadBuild.mockResolvedValue({
+      id: "550e8400-e29b-41d4-a716-446655440000",
+      project_id: "proj-1",
+      created_at: "2026-09-21T12:00:00Z",
+      agent_version_warning: {
+        level: "outdated",
+        resolved_version: "0.55.0",
+        latest_version: "0.58.0",
+        required_version: null,
+        message: "Newer agent exists.",
+      },
+    });
+    await runBuildUpload({ skipValidate: true, printId: true });
+    expect(console.error).toHaveBeenCalledWith(
+      "[voicethere] Hint: Newer agent exists.",
+    );
+    expect(vi.mocked(console.log).mock.calls).toEqual([
+      ["550e8400-e29b-41d4-a716-446655440000"],
+    ]);
+  });
+
+  it("prints nothing when the field is absent", async () => {
+    await runBuildUpload({ skipValidate: true });
+    const stderr = vi
+      .mocked(console.error)
+      .mock.calls.map((call) => String(call[0]));
+    expect(
+      stderr.some((line) => /^\[voicethere\] (Hint|Warning): /.test(line)),
+    ).toBe(false);
+  });
+
+  it("sends the installed agent version found in a parent directory", async () => {
+    const root = await mkdtemp(join(tmpdir(), "vt-upload-agent-"));
+    try {
+      const pkgDir = join(root, "node_modules", "@voicethere", "agent");
+      await mkdir(pkgDir, { recursive: true });
+      await writeFile(
+        join(pkgDir, "package.json"),
+        JSON.stringify({ version: "0.55.0" }),
+        "utf8",
+      );
+      const nested = join(root, "sub");
+      await mkdir(join(nested, ".voicethere"), { recursive: true });
+      resolveProjectId.mockResolvedValue({
+        projectId: "proj-1",
+        source: "config",
+        configPath: join(nested, ".voicethere", "config.json"),
+      });
+      await runBuildUpload({ skipValidate: true });
+      expect(uploadBuild).toHaveBeenCalledWith(
+        "proj-1",
+        bundlePath,
+        undefined,
+        { agentVersion: "0.55.0" },
+      );
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("passes no agent version when none is installed", async () => {
+    const root = await mkdtemp(join(tmpdir(), "vt-upload-none-"));
+    try {
+      resolveProjectId.mockResolvedValue({
+        projectId: "proj-1",
+        source: "config",
+        configPath: join(root, ".voicethere", "config.json"),
+      });
+      await runBuildUpload({ skipValidate: true });
+      expect(uploadBuild.mock.calls[0]![3]).toEqual({ agentVersion: null });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
   });
 });

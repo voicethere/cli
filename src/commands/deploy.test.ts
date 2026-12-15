@@ -522,3 +522,85 @@ describe("runDeploy failure output", () => {
     expect(stderrLines()).toEqual([]);
   });
 });
+
+describe("runDeploy agent version warning", () => {
+  beforeEach(() => {
+    createDeployment.mockReset();
+    getDeployment.mockReset();
+    requireCredentials.mockReset();
+    resolveProjectId.mockReset();
+    requireCredentials.mockResolvedValue({
+      api_key: "vth_test",
+      api_base: "https://app.voicethere.dev/api/v1",
+    });
+    resolveProjectId.mockResolvedValue({
+      projectId: "proj-1",
+      source: "config",
+      configPath: "/repo/.voicethere/config.json",
+    });
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const queued = (extra: Record<string, unknown> = {}) => ({
+    id: "dep-1",
+    org_id: "org-1",
+    project_id: "proj-1",
+    build_id: "build-1",
+    status: "queued",
+    mode: "drain",
+    bullmq_job_id: "job-1",
+    error: null,
+    created_at: "2026-01-01T00:00:00Z",
+    completed_at: null,
+    ...extra,
+  });
+
+  const agentLines = () =>
+    vi
+      .mocked(console.error)
+      .mock.calls.map((call) => String(call[0]))
+      .filter((line) => /^\[voicethere\] (Hint|Warning): /.test(line));
+
+  const warning = {
+    level: "unsupported",
+    resolved_version: "0.55.0",
+    latest_version: "0.58.0",
+    required_version: "0.58.0",
+    message: "This build uses an old agent.",
+  };
+
+  it("prints the warning on stderr and keeps stdout unchanged", async () => {
+    createDeployment.mockResolvedValue(
+      queued({ agent_version_warning: warning }),
+    );
+    await runDeploy({ buildId: "build-1" });
+    expect(console.error).toHaveBeenCalledWith(
+      "[voicethere] Warning: This build uses an old agent.",
+    );
+    const stdout = vi.mocked(console.log).mock.calls.map((call) => call[0]);
+    expect(stdout.join("\n")).not.toContain("old agent");
+    expect(stdout[0]).toBe("Deployment queued: dep-1");
+  });
+
+  it("prints it once with --wait", async () => {
+    createDeployment.mockResolvedValue(
+      queued({ agent_version_warning: warning }),
+    );
+    getDeployment.mockResolvedValue(
+      queued({ status: "completed", completed_at: "2026-01-01T00:01:00Z" }),
+    );
+    await runDeploy({ wait: true, pollIntervalMs: 1, timeoutMs: 5_000 });
+    expect(agentLines()).toHaveLength(1);
+  });
+
+  it("prints nothing when the field is absent", async () => {
+    createDeployment.mockResolvedValue(queued());
+    await runDeploy({ buildId: "build-1" });
+    expect(agentLines()).toEqual([]);
+  });
+});

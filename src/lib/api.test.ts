@@ -1,4 +1,12 @@
-import { chmod, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -404,19 +412,17 @@ describe("VoicethereApi", () => {
   });
 
   it("sends the message field on putProjectSource", async () => {
-    const fetchMock = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValueOnce(
-        new Response(
-          JSON.stringify({
-            project_id: "p",
-            entry_path: "a.ts",
-            files: [],
-            revision: 3,
-          }),
-          { status: 200 },
-        ),
-      );
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          project_id: "p",
+          entry_path: "a.ts",
+          files: [],
+          revision: 3,
+        }),
+        { status: 200 },
+      ),
+    );
     const api = new VoicethereApi(apiKey, apiBase);
     await api.putProjectSource("proj-src", {
       entry_path: "a.ts",
@@ -583,13 +589,47 @@ describe("VoicethereApi", () => {
     await rm(bundleDir, { recursive: true, force: true });
   });
 
+  it("sends agent_version on uploadBuild only when set", async () => {
+    const bundleDir = await mkdtemp(join(tmpdir(), "vt-api-agent-"));
+    const bundlePath = join(bundleDir, "agent.js");
+    await writeFile(bundlePath, "export {};\n", "utf8");
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(
+      async () =>
+        new Response(
+          JSON.stringify({
+            id: "build-1",
+            project_id: "proj-1",
+            size_bytes: 1,
+            checksum_sha256: "abc",
+            validation_status: "passed",
+            created_at: "2026-06-09T12:00:00.000Z",
+          }),
+          { status: 201 },
+        ),
+    );
+    const api = new VoicethereApi(apiKey, apiBase);
+    await api.uploadBuild("proj-1", bundlePath, undefined, {
+      agentVersion: "0.55.0",
+    });
+    await api.uploadBuild("proj-1", bundlePath, undefined, {
+      agentVersion: null,
+    });
+    const first = (fetchMock.mock.calls[0]![1] as RequestInit).body as FormData;
+    const second = (fetchMock.mock.calls[1]![1] as RequestInit)
+      .body as FormData;
+    expect(first.get("agent_version")).toBe("0.55.0");
+    expect(second.has("agent_version")).toBe(false);
+    await rm(bundleDir, { recursive: true, force: true });
+  });
+
   it("promotes a build", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
         JSON.stringify({
           project_id: "proj-1",
           active_build_id: "build-1",
-          active_storage_path: "org/org-1/project/proj-1/builds/build-1/bundle.js",
+          active_storage_path:
+            "org/org-1/project/proj-1/builds/build-1/bundle.js",
         }),
         { status: 200 },
       ),
