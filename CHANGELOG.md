@@ -6,6 +6,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+## [0.29.1] - 2026-12-16
+
+### Changed
+
+- The CLI now uses `@voicethere/agent` 0.61.0, and new workspaces from `init` pin `^0.61.0`. With it, an agent can switch language ID on or off in a live session with `setLanguageId`.
+
 ## [0.29.0] - 2026-12-15
 
 ### Added
