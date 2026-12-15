@@ -18,6 +18,7 @@ import {
 import {
   collectWorkspaceSourceFiles,
   resolveWorkspaceEntryPath,
+  resolveWorkspaceFilePath,
 } from "../lib/workspace-files.js";
 
 const MAX_VERSION_MESSAGE_LENGTH = 200;
@@ -118,10 +119,13 @@ export async function runSourcePull(): Promise<void> {
   logStep("Downloading Code workspace from VoiceThere");
   const remote = await api.getProjectSource(projectId);
 
-  for (const file of remote.files) {
-    const absolutePath = join(repoRoot, file.path);
-    await mkdir(dirname(absolutePath), { recursive: true });
-    await writeFile(absolutePath, file.content, "utf8");
+  const targets = remote.files.map((file) => ({
+    absolutePath: resolveWorkspaceFilePath(repoRoot, file.path),
+    content: file.content,
+  }));
+  for (const target of targets) {
+    await mkdir(dirname(target.absolutePath), { recursive: true });
+    await writeFile(target.absolutePath, target.content, "utf8");
   }
 
   logCommandInfo(

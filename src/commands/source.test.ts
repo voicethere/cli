@@ -188,6 +188,30 @@ describe("source push/pull", () => {
     );
   });
 
+  it("source pull writes nothing when one path leaves the project folder", async () => {
+    getProjectSource.mockResolvedValue({
+      project_id: "proj-src",
+      entry_path: "src/ok.ts",
+      revision: 2,
+      files: [
+        { path: "src/ok.ts", content: "export {};\n" },
+        { path: "../bad.ts", content: "export {};\n" },
+      ],
+    });
+
+    const previousCwd = process.cwd();
+    process.chdir(tempDir);
+    try {
+      await expect(runSourcePull()).rejects.toThrow(/Refusing to write/);
+    } finally {
+      process.chdir(previousCwd);
+    }
+
+    await expect(
+      readFile(join(tempDir, "src", "ok.ts"), "utf8"),
+    ).rejects.toThrow();
+  });
+
   it("source download writes zip bytes to --output", async () => {
     const zip = Buffer.from("PK\x03\x04workspace");
     getProjectSourceDownload.mockResolvedValue({

@@ -1,5 +1,5 @@
 import { readdir, readFile, stat } from "node:fs/promises";
-import { join, relative } from "node:path";
+import path, { join, relative, resolve } from "node:path";
 
 const ALLOWED_SUFFIXES = [".d.ts", ".tsx", ".ts", ".js", ".json"] as const;
 
@@ -127,4 +127,54 @@ export function resolveWorkspaceEntryPath(
   throw new Error(
     "Could not determine entry_path — ensure package.json build script includes --entry",
   );
+}
+
+/**
+ * Resolve a server-supplied relative file path against the project folder.
+ * Throws when the path would land outside it or inside a reserved folder.
+ */
+export function resolveWorkspaceFilePath(
+  rootDir: string,
+  filePath: string,
+): string {
+  const shown = JSON.stringify(filePath);
+  const outside = new Error(
+    `Refusing to write ${shown}: the path is outside the project folder`,
+  );
+  if (
+    filePath === "" ||
+    filePath.includes("\0") ||
+    path.posix.isAbsolute(filePath) ||
+    path.win32.isAbsolute(filePath)
+  ) {
+    throw outside;
+  }
+  // Windows ignores trailing dots and spaces in a name, so compare without them.
+  const segments = filePath
+    .replace(/\\/g, "/")
+    .split("/")
+    .map((segment) => {
+      if (segment === "" || segment === ".") return segment;
+      return segment.replace(/[. ]+$/, "").toLowerCase() || "..";
+    });
+  if (segments.includes("..")) {
+    throw outside;
+  }
+  if (
+    segments.some(
+      (segment) =>
+        segment === ".git" ||
+        segment === ".voicethere" ||
+        segment.includes(":") ||
+        /^[^.]*~\d+$/.test(segment),
+    )
+  ) {
+    throw new Error(`Refusing to write ${shown}: reserved name`);
+  }
+  const root = resolve(rootDir);
+  const target = resolve(root, filePath);
+  if (!target.startsWith(root + path.sep)) {
+    throw outside;
+  }
+  return target;
 }

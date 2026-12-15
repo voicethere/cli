@@ -16,6 +16,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 - The CLI now uses `@voicethere/agent` 0.58.0. `init` offers three more templates: `airline-support`, `whatsapp-voice-or-text` and `telegram-voice-or-text`.
 - `flow import` accepts flow files with version 2. Before, it rejected them with `FLOW_VERSION_UNSUPPORTED`.
 
+### Fixed
+
+- `source pull` validates file paths before writing and refuses paths outside the project folder or inside `.git` or `.voicethere`.
+
 ## [0.28.0] - 2026-12-13
 
 ### Added
