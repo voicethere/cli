@@ -1,5 +1,5 @@
 import { readdir, readFile, stat } from "node:fs/promises";
-import { join, relative } from "node:path";
+import path, { join, relative, resolve } from "node:path";
 
 const ALLOWED_SUFFIXES = [".d.ts", ".tsx", ".ts", ".js", ".json"] as const;
 
@@ -127,4 +127,43 @@ export function resolveWorkspaceEntryPath(
   throw new Error(
     "Could not determine entry_path — ensure package.json build script includes --entry",
   );
+}
+
+/**
+ * Resolve a server-supplied relative file path against the project folder.
+ * Throws when the path would land outside it or inside a reserved folder.
+ */
+export function resolveWorkspaceFilePath(
+  rootDir: string,
+  filePath: string,
+): string {
+  const outside = new Error(
+    `Refusing to write "${filePath}": the path is outside the project folder`,
+  );
+  if (
+    filePath === "" ||
+    filePath.includes("\0") ||
+    path.posix.isAbsolute(filePath) ||
+    path.win32.isAbsolute(filePath)
+  ) {
+    throw outside;
+  }
+  const segments = filePath.replace(/\\/g, "/").split("/");
+  if (segments.includes("..")) {
+    throw outside;
+  }
+  if (
+    segments.some((segment) => {
+      const lower = segment.toLowerCase();
+      return lower === ".git" || lower === ".voicethere";
+    })
+  ) {
+    throw new Error(`Refusing to write "${filePath}": reserved folder`);
+  }
+  const root = resolve(rootDir);
+  const target = resolve(root, filePath);
+  if (!target.startsWith(root + path.sep)) {
+    throw outside;
+  }
+  return target;
 }
