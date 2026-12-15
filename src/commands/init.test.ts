@@ -108,12 +108,14 @@ describe("runInit", () => {
       dependencies: Record<string, string>;
       scripts: Record<string, string>;
     };
-    expect(packageJson.dependencies["@voicethere/agent"]).toBe("^0.41.0");
+    expect(packageJson.dependencies["@voicethere/agent"]).toBe("^0.58.0");
     expect(packageJson.scripts.verify).toContain("echo/agent.ts");
     expect(packageJson.scripts.upload).toBe("voicethere build upload");
     expect(packageJson.scripts["source:push"]).toBe("voicethere source push");
 
-    await expect(access(join(target, "echo", "agent.ts"))).resolves.toBeUndefined();
+    await expect(
+      access(join(target, "echo", "agent.ts")),
+    ).resolves.toBeUndefined();
     await expect(access(join(target, ".gitignore"))).resolves.toBeUndefined();
     await expect(
       access(join(target, ".voicethere", "config.json")),
@@ -196,8 +198,11 @@ describe("runInit", () => {
 
     const packageJson = JSON.parse(
       await readFile(join(target, "package.json"), "utf8"),
-    ) as { dependencies: Record<string, string>; scripts: Record<string, string> };
-    expect(packageJson.dependencies["@voicethere/agent"]).toBe("^0.41.0");
+    ) as {
+      dependencies: Record<string, string>;
+      scripts: Record<string, string>;
+    };
+    expect(packageJson.dependencies["@voicethere/agent"]).toBe("^0.58.0");
     expect(packageJson.scripts.build).toContain("world-sync/agent.ts");
     await expect(
       access(join(target, "world-sync", "agent.ts")),
@@ -216,7 +221,7 @@ describe("runInit", () => {
     const packageJson = JSON.parse(
       await readFile(join(target, "package.json"), "utf8"),
     ) as { dependencies: Record<string, string> };
-    expect(packageJson.dependencies["@voicethere/agent"]).toBe("^0.41.0");
+    expect(packageJson.dependencies["@voicethere/agent"]).toBe("^0.58.0");
     const agent = await readFile(
       join(target, "language-switch", "agent.ts"),
       "utf8",
@@ -271,7 +276,9 @@ describe("runInit", () => {
         localOnly: true,
         noInstall: true,
       });
-      await expect(access(join(target, template.entry))).resolves.toBeUndefined();
+      await expect(
+        access(join(target, template.entry)),
+      ).resolves.toBeUndefined();
     }
   });
 

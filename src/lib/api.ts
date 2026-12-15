@@ -9,6 +9,7 @@ import {
   shouldRetryHttpResponse,
   withHttpRetries,
 } from "./http-retry.js";
+import type { AgentVersionWarning } from "./agent-version.js";
 import {
   formatTosNotAcceptedMessage,
   isTosNotAcceptedError,
@@ -236,6 +237,8 @@ export interface ProjectSourceResponse {
   files: ProjectSourceFile[];
   revision: number;
   updated_at?: string | null;
+  /** Absent on API versions before the agent version warning. */
+  agent_version_warning?: AgentVersionWarning | null;
 }
 
 export interface PutProjectSourceInput {
@@ -299,6 +302,8 @@ export interface Build {
   validation_status: string;
   message?: string | null;
   created_at: string;
+  /** Absent on API versions before the agent version warning. */
+  agent_version_warning?: AgentVersionWarning | null;
 }
 
 export interface PromoteResult {
@@ -341,6 +346,8 @@ export interface DeploymentJob {
   failure?: DeploymentFailure | null;
   trace_id?: string | null;
   started_at?: string | null;
+  /** Absent on API versions before the agent version warning. */
+  agent_version_warning?: AgentVersionWarning | null;
 }
 
 export type DeploymentRequesterKind =
@@ -1551,6 +1558,7 @@ export class VoicethereApi {
     projectId: string,
     bundlePath: string,
     message?: string,
+    options: { agentVersion?: string | null } = {},
   ): Promise<Build> {
     const buffer = await readFile(bundlePath);
     const form = new FormData();
@@ -1563,6 +1571,9 @@ export class VoicethereApi {
     const trimmedMessage = message?.trim();
     if (trimmedMessage) {
       form.append("message", trimmedMessage);
+    }
+    if (options.agentVersion) {
+      form.append("agent_version", options.agentVersion);
     }
 
     return this.request<Build>("POST", `/projects/${projectId}/builds`, {

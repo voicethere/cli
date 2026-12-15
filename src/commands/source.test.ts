@@ -428,4 +428,88 @@ describe("source push/pull", () => {
       process.chdir(previousCwd);
     }
   });
+
+  describe("agent version warning", () => {
+    const warning = {
+      level: "outdated",
+      resolved_version: "0.55.0",
+      latest_version: "0.58.0",
+      required_version: null,
+      message: "Newer agent exists.",
+    };
+
+    it("source push prints the hint on stderr, sends package.json unchanged and keeps stdout", async () => {
+      const packageJson = await readFile(join(tempDir, "package.json"), "utf8");
+      getProjectSource.mockResolvedValue({
+        project_id: "proj-src",
+        entry_path: "echo.ts",
+        files: [],
+        revision: 4,
+      });
+      putProjectSource.mockResolvedValue({
+        project_id: "proj-src",
+        entry_path: "echo.ts",
+        files: [],
+        revision: 5,
+        agent_version_warning: warning,
+      });
+      const previousCwd = process.cwd();
+      process.chdir(tempDir);
+      try {
+        await runSourcePush();
+      } finally {
+        process.chdir(previousCwd);
+      }
+      const sent = putProjectSource.mock.calls[0]![1].files as {
+        path: string;
+        content: string;
+      }[];
+      expect(sent.find((f) => f.path === "package.json")?.content).toBe(
+        packageJson,
+      );
+      expect(console.error).toHaveBeenCalledWith(
+        "[voicethere] Hint: Newer agent exists.",
+      );
+      expect(vi.mocked(console.log).mock.calls).toEqual([["5"]]);
+    });
+
+    it("source restore prints the warning on stderr and only the revision on stdout", async () => {
+      getProjectSource.mockResolvedValue({ revision: 5 });
+      restoreProjectSourceVersion.mockResolvedValue({
+        revision: 6,
+        agent_version_warning: { ...warning, level: "unsupported" },
+      });
+      await runSourceRestore("2", { yes: true });
+      expect(console.error).toHaveBeenCalledWith(
+        "[voicethere] Warning: Newer agent exists.",
+      );
+      expect(vi.mocked(console.log).mock.calls).toEqual([["6"]]);
+    });
+
+    it("source push prints nothing extra when the field is absent", async () => {
+      getProjectSource.mockResolvedValue({
+        project_id: "proj-src",
+        entry_path: "echo.ts",
+        files: [],
+        revision: 4,
+      });
+      putProjectSource.mockResolvedValue({
+        project_id: "proj-src",
+        entry_path: "echo.ts",
+        files: [],
+        revision: 5,
+      });
+      const previousCwd = process.cwd();
+      process.chdir(tempDir);
+      try {
+        await runSourcePush();
+      } finally {
+        process.chdir(previousCwd);
+      }
+      const stderr = vi
+        .mocked(console.error)
+        .mock.calls.map((call) => String(call[0]));
+      expect(stderr.some((line) => /^\[voicethere\] (Hint|Warning): /.test(line))).toBe(false);
+    });
+  });
 });

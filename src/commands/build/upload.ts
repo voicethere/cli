@@ -1,5 +1,10 @@
 import { stat } from "node:fs/promises";
+import { dirname } from "node:path";
 
+import {
+  findInstalledAgentVersion,
+  printAgentVersionWarning,
+} from "../../lib/agent-version.js";
 import {
   logResolvedBundle,
   logResolvedProject,
@@ -10,6 +15,7 @@ import { requireCredentials } from "../../lib/config.js";
 import { createApiFromCredentials } from "../../lib/control-plane-auth.js";
 import {
   assertBundleExists,
+  repoRootFromConfigPath,
   resolveBundlePathDetailed,
   resolveProjectId,
 } from "../../lib/project-config.js";
@@ -45,11 +51,17 @@ export async function runBuildUpload(
   logStep("Uploading bundle to control plane API");
   const credentials = await requireCredentials();
   const api = createApiFromCredentials(credentials);
+  const agentVersion =
+    (await findInstalledAgentVersion(
+      repoRootFromConfigPath(project.configPath),
+    )) ?? (await findInstalledAgentVersion(dirname(bundle.absolutePath)));
   const build = await api.uploadBuild(
     project.projectId,
     bundle.absolutePath,
     options.message,
+    { agentVersion },
   );
+  printAgentVersionWarning(build);
 
   if (options.printId) {
     console.log(build.id);

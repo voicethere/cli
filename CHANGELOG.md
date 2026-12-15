@@ -6,6 +6,14 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+### Added
+
+- `source push`, `source restore`, `build upload` and `deploy` print the API's agent version hint or warning on stderr when the project or build uses an outdated `@voicethere/agent`, or one too old for a trigger entry. Stdout and exit codes are unchanged. `build upload` sends the installed agent version as `agent_version`.
+
+### Changed
+
+- New workspaces from `init` pin `@voicethere/agent` `^0.58.0`.
+
 ## [0.28.0] - 2026-12-13
 
 ### Added

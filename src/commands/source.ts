@@ -3,6 +3,7 @@ import { dirname, join, resolve } from "node:path";
 
 import { createTwoFilesPatch } from "diff";
 
+import { printAgentVersionWarning } from "../lib/agent-version.js";
 import { ApiError, type SourceVersionSummary } from "../lib/api.js";
 import { createApiFromCredentials } from "../lib/control-plane-auth.js";
 import { requireCredentials } from "../lib/config.js";
@@ -101,6 +102,7 @@ export async function runSourcePush(
 
   logCommandInfo(`source revision: ${updated.revision}`);
   console.log(String(updated.revision));
+  printAgentVersionWarning(updated);
 }
 
 export async function runSourcePull(): Promise<void> {
@@ -324,4 +326,5 @@ export async function runSourceRestore(
   }
   console.log(String(restored.revision));
   logCommandInfo("Run voicethere source pull to update local files.");
+  printAgentVersionWarning(restored);
 }

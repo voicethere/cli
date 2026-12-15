@@ -5,6 +5,7 @@ import {
   type CreateDeploymentInput,
   type DeploymentJob,
 } from "../lib/api.js";
+import { printAgentVersionWarning } from "../lib/agent-version.js";
 import { isRefusedFailure } from "../lib/deployment-labels.js";
 import { logStep, logVerbose } from "../lib/command-log.js";
 import { requireCredentials } from "../lib/config.js";
@@ -182,6 +183,7 @@ export async function runDeploy(options: DeployOptions = {}): Promise<void> {
   console.log(`  build: ${created.build_id}`);
   console.log(`  mode: ${created.mode}`);
   console.log(`  status: ${created.status}`);
+  printAgentVersionWarning(created);
 
   if (!options.wait) {
     console.log(
