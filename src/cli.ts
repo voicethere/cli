@@ -1841,7 +1841,7 @@ async function main(): Promise<void> {
           slug?: string;
           template?: string;
           localOnly?: boolean;
-          noInstall?: boolean;
+          install?: boolean;
           force?: boolean;
         },
       ) => {
@@ -1851,7 +1851,7 @@ async function main(): Promise<void> {
           slug: options.slug,
           template: options.template,
           localOnly: options.localOnly,
-          noInstall: options.noInstall,
+          noInstall: options.install === false,
           force: options.force,
         });
       },

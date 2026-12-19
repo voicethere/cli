@@ -6,6 +6,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+### Fixed
+
+- `init --no-install` no longer runs `npm install`.
+
 ## [0.29.1] - 2026-12-16
 
 ### Changed
