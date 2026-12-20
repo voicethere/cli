@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+## [0.29.3] - 2026-12-20
+
 ### Fixed
 
 - `projects create --no-link` no longer writes `.voicethere/config.json`. Before, it replaced the link to another project.
