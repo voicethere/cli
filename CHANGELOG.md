@@ -6,6 +6,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+## [0.29.5] - 2026-12-20
+
+### Changed
+
+- New projects use `@voicethere/agent` 0.61.2. It fixes three cases where a flow node with `language` skipped its switch although only speech recognition or only the voice had changed.
+
 ## [0.29.4] - 2026-12-20
 
 ### Changed
