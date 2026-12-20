@@ -6,6 +6,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+## [0.29.4] - 2026-12-20
+
+### Changed
+
+- New projects use `@voicethere/agent` 0.61.1. A flow node with `language` no longer skips its switch when the caller's language was already detected.
+
 ## [0.29.3] - 2026-12-20
 
 ### Fixed
