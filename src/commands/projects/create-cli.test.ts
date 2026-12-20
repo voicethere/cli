@@ -1,7 +1,14 @@
 import { execFile } from "node:child_process";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -66,7 +73,10 @@ describe("voicethere projects create", () => {
           HOME: tempDir,
           VOICETHERE_API_KEY: "vth_test",
           VOICETHERE_API_BASE: apiBase,
-          VOICETHERE_CREDENTIALS_PATH: join(tempDir, "missing-credentials.json"),
+          VOICETHERE_CREDENTIALS_PATH: join(
+            tempDir,
+            "missing-credentials.json",
+          ),
         },
       },
     );
