@@ -300,14 +300,14 @@ async function main(): Promise<void> {
         name: string,
         options: {
           slug?: string;
-          noLink?: boolean;
+          link?: boolean;
           bundle?: string;
         },
       ) => {
         await runProjectsCreate({
           name,
           slug: options.slug,
-          link: !options.noLink,
+          link: options.link !== false,
           bundle: options.bundle,
         });
       },
