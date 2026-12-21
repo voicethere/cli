@@ -6,6 +6,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+## [0.29.6] - 2026-12-21
+
+### Changed
+
+- New projects use `@voicethere/agent` 0.62.0. Flows and code agents can read `trigger.payload`, the data a scheduled, webhook or session-end automation sends with its trigger.
+
 ## [0.29.5] - 2026-12-20
 
 ### Changed
