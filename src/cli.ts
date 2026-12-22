@@ -10,7 +10,10 @@ import { runWhatsappSend } from "./commands/whatsapp/send.js";
 import { runLogin } from "./commands/login.js";
 import { runOrgsList } from "./commands/orgs/list.js";
 import { runOrgsUse } from "./commands/orgs/use.js";
-import { runOrgTransferOwnership } from "./commands/org/transfer-ownership.js";
+import {
+  runOrgTransferOwnership,
+  runOrgTransferOwnershipRequestCode,
+} from "./commands/org/transfer-ownership.js";
 import {
   runAccountDeletionConfirm,
   runAccountDeletionPreview,
@@ -229,12 +232,36 @@ async function main(): Promise<void> {
     .command("org")
     .description("Organization actions (user API key)");
 
-  org
+  const orgTransferOwnership = org
     .command("transfer-ownership")
-    .description("Transfer organization ownership to another member")
-    .argument("<newOwnerUserId>", "User UUID of the new owner")
-    .action(async (newOwnerUserId: string) => {
-      await runOrgTransferOwnership(newOwnerUserId);
+    .description(
+      "Transfer organization ownership to another member (confirmation code if the server asks for one)",
+    )
+    .argument("[newOwnerUserId]", "User UUID of the new owner")
+    .option(
+      "--code <code>",
+      "6-digit code from `org transfer-ownership request-code`",
+    )
+    .action(
+      async (
+        newOwnerUserId: string | undefined,
+        options: { code?: string },
+      ) => {
+        if (!newOwnerUserId) {
+          orgTransferOwnership.error(
+            "error: missing required argument 'newOwnerUserId'",
+          );
+          return;
+        }
+        await runOrgTransferOwnership(newOwnerUserId, options);
+      },
+    );
+
+  orgTransferOwnership
+    .command("request-code")
+    .description("Email a 6-digit ownership transfer code")
+    .action(async () => {
+      await runOrgTransferOwnershipRequestCode();
     });
 
   const account = program

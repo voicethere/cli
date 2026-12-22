@@ -6,6 +6,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+### Changed
+
+- `voicethere org transfer-ownership` works with and without a confirmation code. If the server asks for one, run `voicethere org transfer-ownership request-code` first, then repeat with `--code <code>`.
+
 ## [0.29.8] - 2026-12-22
 
 ### Changed
