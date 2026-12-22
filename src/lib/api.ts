@@ -19,6 +19,8 @@ export interface ApiErrorBody {
   error?: {
     code?: string;
     message?: string;
+    /** Request field a 400 is about; older servers do not send it. */
+    field?: string;
     request_id?: string;
     error_id?: string;
   };
@@ -27,6 +29,7 @@ export interface ApiErrorBody {
 export class ApiError extends Error {
   readonly status: number;
   readonly code?: string;
+  readonly field?: string;
   readonly requestId?: string;
   readonly errorId?: string;
 
@@ -35,6 +38,7 @@ export class ApiError extends Error {
     this.name = "ApiError";
     this.status = status;
     this.code = body?.error?.code;
+    this.field = body?.error?.field;
     this.requestId = body?.error?.request_id;
     this.errorId = body?.error?.error_id;
   }
