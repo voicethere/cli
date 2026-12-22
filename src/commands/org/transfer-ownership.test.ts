@@ -63,8 +63,13 @@ describe("org transfer-ownership", () => {
 
   it("a 400 without a code adds the request-code hint", async () => {
     const original = new ApiError(400, "code is required", {
-      error: { code: "BAD_REQUEST", request_id: "req-1", error_id: "err-1" },
-    } as never);
+      error: {
+        code: "BAD_REQUEST",
+        field: "code",
+        request_id: "req-1",
+        error_id: "err-1",
+      },
+    });
     transferOwnership.mockRejectedValue(original);
     const error = await runOrgTransferOwnership("user-2", {}).catch(
       (e: unknown) => e,
@@ -75,6 +80,32 @@ describe("org transfer-ownership", () => {
     );
     expect((error as ApiError).requestId).toBe("req-1");
     expect((error as ApiError).errorId).toBe("err-1");
+  });
+
+  it("a 400 about the user id gets no code hint", async () => {
+    transferOwnership.mockRejectedValue(
+      new ApiError(400, "Invalid UUID", {
+        error: { code: "VALIDATION_ERROR", field: "new_owner_user_id" },
+      }),
+    );
+    const error = await runOrgTransferOwnership("user-2", {}).catch(
+      (e: unknown) => e,
+    );
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as Error).message).toBe("Invalid UUID");
+  });
+
+  it("a 400 from a server without the code step gets no code hint", async () => {
+    transferOwnership.mockRejectedValue(
+      new ApiError(400, "Invalid request", {
+        error: { code: "VALIDATION_ERROR" },
+      }),
+    );
+    const error = await runOrgTransferOwnership("user-2", {}).catch(
+      (e: unknown) => e,
+    );
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as Error).message).toBe("Invalid request");
   });
 
   it("a 400 with a code is rethrown unchanged", async () => {
