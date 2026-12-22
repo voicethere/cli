@@ -52,9 +52,7 @@ export async function runOrgTransferOwnership(
       error instanceof ApiError &&
       error.status === 400
     ) {
-      throw new Error(
-        `${error.message}\nThis server asks for a confirmation code. Run: voicethere org transfer-ownership request-code, then repeat with --code <code>`,
-      );
+      error.message = `${error.message}\nThis server asks for a confirmation code. Run: voicethere org transfer-ownership request-code, then repeat with --code <code>`;
     }
     throw error;
   }

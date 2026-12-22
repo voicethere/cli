@@ -62,8 +62,28 @@ describe("org transfer-ownership", () => {
   });
 
   it("a 400 without a code adds the request-code hint", async () => {
-    transferOwnership.mockRejectedValue(new ApiError(400, "code is required"));
-    await expect(runOrgTransferOwnership("user-2", {})).rejects.toThrow(HINT);
+    const original = new ApiError(400, "code is required", {
+      error: { code: "BAD_REQUEST", request_id: "req-1", error_id: "err-1" },
+    } as never);
+    transferOwnership.mockRejectedValue(original);
+    const error = await runOrgTransferOwnership("user-2", {}).catch(
+      (e: unknown) => e,
+    );
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as ApiError).message).toBe(
+      "code is required\nThis server asks for a confirmation code. Run: voicethere org transfer-ownership request-code, then repeat with --code <code>",
+    );
+    expect((error as ApiError).requestId).toBe("req-1");
+    expect((error as ApiError).errorId).toBe("err-1");
+  });
+
+  it("a 400 with a code is rethrown unchanged", async () => {
+    transferOwnership.mockRejectedValue(new ApiError(400, "invalid code"));
+    const error = await runOrgTransferOwnership("user-2", {
+      code: "123456",
+    }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as Error).message).toBe("invalid code");
   });
 
   it("a non-400 failure is rethrown unchanged", async () => {
@@ -73,6 +93,15 @@ describe("org transfer-ownership", () => {
     );
     expect((error as Error).message).toBe("boom");
     expect((error as Error).message).not.toContain(HINT);
+  });
+
+  it("request-code non-404 failure is rethrown unchanged", async () => {
+    requestOwnershipTransferCode.mockRejectedValue(new ApiError(500, "boom"));
+    const error = await runOrgTransferOwnershipRequestCode().catch(
+      (e: unknown) => e,
+    );
+    expect(error).toBeInstanceOf(ApiError);
+    expect((error as Error).message).toBe("boom");
   });
 
   it("request-code on a server without the route says so", async () => {

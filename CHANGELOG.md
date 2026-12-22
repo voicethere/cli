@@ -8,7 +8,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ### Changed
 
-- `voicethere org transfer-ownership` works with and without a confirmation code. Servers with the confirmation step need `voicethere org transfer-ownership request-code` first and then `--code <code>`. Against servers that do not ask for a code, the command works without one.
+- `voicethere org transfer-ownership` works with and without a confirmation code. If the server asks for one, run `voicethere org transfer-ownership request-code` first, then repeat with `--code <code>`.
 
 ## [0.29.7] - 2026-12-21
 
