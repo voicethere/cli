@@ -100,10 +100,13 @@ describe("voicethere org transfer-ownership", () => {
     expect(requests).toHaveLength(0);
   });
 
-  it("missing code fails before any request", async () => {
-    await expect(run("user-2")).rejects.toMatchObject({
-      stderr: expect.stringContaining("A 6-digit code is required"),
+  it("no code posts the transfer without a code", async () => {
+    await run("user-2");
+    expect(requests).toHaveLength(1);
+    expect(requests[0]?.method).toBe("POST");
+    expect(requests[0]?.url).toBe("/api/v1/org/transfer-ownership");
+    expect(JSON.parse(requests[0]?.body ?? "")).toEqual({
+      new_owner_user_id: "user-2",
     });
-    expect(requests).toHaveLength(0);
   });
 });

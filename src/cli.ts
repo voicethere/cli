@@ -235,7 +235,7 @@ async function main(): Promise<void> {
   const orgTransferOwnership = org
     .command("transfer-ownership")
     .description(
-      "Transfer organization ownership to another member (mailed code required)",
+      "Transfer organization ownership to another member (confirmation code if the server asks for one)",
     )
     .argument("[newOwnerUserId]", "User UUID of the new owner")
     .option(

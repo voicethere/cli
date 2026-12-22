@@ -8,7 +8,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ### Changed
 
-- `voicethere org transfer-ownership` now needs a 6-digit code mailed to the owner. Run `voicethere org transfer-ownership request-code`, then `voicethere org transfer-ownership <userId> --code <code>`.
+- `voicethere org transfer-ownership` works with and without a confirmation code. Servers with the confirmation step need `voicethere org transfer-ownership request-code` first and then `--code <code>`. Against servers that do not ask for a code, the command works without one.
 
 ## [0.29.7] - 2026-12-21
 

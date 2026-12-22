@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "../../lib/api.js";
 import {
   runOrgTransferOwnership,
   runOrgTransferOwnershipRequestCode,
@@ -20,8 +21,9 @@ vi.mock("../../lib/user-session.js", () => ({
     requireUserCommandSession(...args),
 }));
 
-const CODE_REQUIRED =
-  "A 6-digit code is required. Run: voicethere org transfer-ownership request-code";
+const CODE_INVALID =
+  "The code must be 6 digits. Request one with: voicethere org transfer-ownership request-code";
+const HINT = "voicethere org transfer-ownership request-code";
 
 describe("org transfer-ownership", () => {
   beforeEach(() => {
@@ -41,23 +43,44 @@ describe("org transfer-ownership", () => {
     expect(transferOwnership).not.toHaveBeenCalled();
   });
 
-  it("rejects a missing code without any request", async () => {
-    await expect(runOrgTransferOwnership("user-2", {})).rejects.toThrow(
-      CODE_REQUIRED,
-    );
-    expect(requireUserCommandSession).not.toHaveBeenCalled();
-    expect(transferOwnership).not.toHaveBeenCalled();
+  it("sends no code when none is given", async () => {
+    await runOrgTransferOwnership("user-2", {});
+    expect(transferOwnership).toHaveBeenCalledTimes(1);
+    expect(transferOwnership).toHaveBeenCalledWith("user-2", undefined);
   });
 
   it("rejects a 5-digit code without any request", async () => {
     await expect(
       runOrgTransferOwnership("user-2", { code: "12345" }),
-    ).rejects.toThrow(CODE_REQUIRED);
+    ).rejects.toThrow(CODE_INVALID);
     expect(transferOwnership).not.toHaveBeenCalled();
   });
 
   it("posts the user id and code", async () => {
     await runOrgTransferOwnership("user-2", { code: "123456" });
     expect(transferOwnership).toHaveBeenCalledWith("user-2", "123456");
+  });
+
+  it("a 400 without a code adds the request-code hint", async () => {
+    transferOwnership.mockRejectedValue(new ApiError(400, "code is required"));
+    await expect(runOrgTransferOwnership("user-2", {})).rejects.toThrow(HINT);
+  });
+
+  it("a non-400 failure is rethrown unchanged", async () => {
+    transferOwnership.mockRejectedValue(new ApiError(500, "boom"));
+    const error = await runOrgTransferOwnership("user-2", {}).catch(
+      (e: unknown) => e,
+    );
+    expect((error as Error).message).toBe("boom");
+    expect((error as Error).message).not.toContain(HINT);
+  });
+
+  it("request-code on a server without the route says so", async () => {
+    requestOwnershipTransferCode.mockRejectedValue(
+      new ApiError(404, "not found"),
+    );
+    await expect(runOrgTransferOwnershipRequestCode()).rejects.toThrow(
+      "This server does not use confirmation codes for ownership transfer. Run: voicethere org transfer-ownership <newOwnerUserId>",
+    );
   });
 });

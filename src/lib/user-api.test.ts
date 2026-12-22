@@ -119,4 +119,14 @@ describe("UserApi", () => {
       code: "123456",
     });
   });
+
+  it("omits code when none is given", async () => {
+    const api = new UserApi("https://app.voicethere.dev/api/v1", {
+      kind: "user_api_key",
+      token: "vthu_secret",
+    });
+    await api.transferOwnership("user-2");
+    const [, init] = fetchMock.mock.calls[0] as [string, { body: string }];
+    expect(JSON.parse(init.body)).toEqual({ new_owner_user_id: "user-2" });
+  });
 });
