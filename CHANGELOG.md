@@ -10,6 +10,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 - `voicethere org transfer-ownership` works with and without a confirmation code. If the server asks for one, run `voicethere org transfer-ownership request-code` first, then repeat with `--code <code>`.
 
+## [0.29.8] - 2026-12-22
+
+### Changed
+
+- New projects use `@voicethere/agent` 0.64.0, which adds `createRealtimeAgent` for speech-to-speech sessions and the `realtime-agent` template. Agent 0.63.0 added Instagram as a messaging and flow channel.
+
 ## [0.29.7] - 2026-12-21
 
 ### Changed
