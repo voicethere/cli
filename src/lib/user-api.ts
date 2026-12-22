@@ -73,9 +73,16 @@ export class UserApi {
     });
   }
 
-  async transferOwnership(newOwnerUserId: string): Promise<void> {
+  async requestOwnershipTransferCode(): Promise<void> {
+    await this.request<{ ok: boolean }>(
+      "POST",
+      "/org/transfer-ownership/request-code",
+    );
+  }
+
+  async transferOwnership(newOwnerUserId: string, code: string): Promise<void> {
     await this.request<{ ok: boolean }>("POST", "/org/transfer-ownership", {
-      json: { new_owner_user_id: newOwnerUserId },
+      json: { new_owner_user_id: newOwnerUserId, code },
     });
   }
 

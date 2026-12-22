@@ -6,6 +6,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+### Changed
+
+- `voicethere org transfer-ownership` now needs a 6-digit code mailed to the owner. Run `voicethere org transfer-ownership request-code`, then `voicethere org transfer-ownership <userId> --code <code>`.
+
 ## [0.29.7] - 2026-12-21
 
 ### Changed
