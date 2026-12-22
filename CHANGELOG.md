@@ -6,8 +6,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-22
+
 ### Changed
 
+- New projects use `@voicethere/agent` 0.65.0. An agent or a flow can answer an Instagram comment with a private message, through `messaging.sendPrivateReply` or the new flow node `msg_private_reply`. `flow import` accepts flows with that node.
 - `voicethere org transfer-ownership` works with and without a confirmation code. If the server asks for one, run `voicethere org transfer-ownership request-code` first, then repeat with `--code <code>`.
 
 ## [0.29.8] - 2026-12-22

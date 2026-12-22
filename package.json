@@ -1,6 +1,6 @@
 {
   "name": "@voicethere/cli",
-  "version": "0.29.8",
+  "version": "0.30.0",
   "description": "VoiceThere cloud CLI — login, projects, and agent bundle upload",
   "type": "module",
   "bin": {
@@ -39,7 +39,7 @@
   "license": "MIT",
   "dependencies": {
     "@node-webrtc-rust/voice-catalog": "0.23.5",
-    "@voicethere/agent": "0.64.0",
+    "@voicethere/agent": "0.65.0",
     "commander": "13.1.0",
     "diff": "5.2.0",
     "ffmpeg-static": "5.3.0"
