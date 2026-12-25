@@ -6,6 +6,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+## [0.30.1] - 2026-12-25
+
+### Changed
+
+- New projects use `@voicethere/agent` 0.66.1. A flow node with `language` could skip its voice switch after a caller joined or reconnected in another language. It now switches. Agent 0.66.0 added `onCustomerContextChange`, which runs when the customer context of a running session changes.
+
 ## [0.30.0] - 2026-12-22
 
 ### Changed
