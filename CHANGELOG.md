@@ -6,6 +6,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+## [0.30.2] - 2026-12-25
+
+### Changed
+
+- New projects use `@voicethere/agent` 0.66.2. The `llm-language-switch` and `llm-board` templates now set `maxOutputTokens` to 1024. The model's hidden thinking counts against the cap, so replies could be cut off at the old value.
+
 ## [0.30.1] - 2026-12-25
 
 ### Changed
