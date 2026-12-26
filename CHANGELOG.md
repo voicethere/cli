@@ -6,6 +6,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-26
+
+### Changed
+
+- New projects use `@voicethere/agent` 0.67.0, whose default reply cap is 1024 tokens (was 512).
+
 ## [0.30.2] - 2026-12-25
 
 ### Changed
