@@ -6,6 +6,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-27
+
+### Changed
+
+- New projects use `@voicethere/agent` 0.68.0. `voicethere flow import` now also checks the steps behind a trigger: a flow with a step that none of its channels can run is refused. Flows can use the new Instagram node `msg_ignore_comments`.
+
 ## [0.31.0] - 2026-12-26
 
 ### Changed
