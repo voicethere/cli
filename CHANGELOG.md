@@ -6,6 +6,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-12-30
+
+### Changed
+
+- New projects use `@voicethere/agent` 0.69.0. New `language-switch` projects ask the caller for the language.
+
 ## [0.32.0] - 2026-12-27
 
 ### Changed
