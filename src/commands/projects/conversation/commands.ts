@@ -58,12 +58,23 @@ function buildQuery(
   return query;
 }
 
+/** "N turn(s), M tool call(s)"; only the turns when the platform sent no number. */
+export function formatCounts(row: {
+  turnCount: number;
+  toolCallCount?: number | null;
+}): string {
+  const turns = `${row.turnCount} turn(s)`;
+  return typeof row.toolCallCount === "number"
+    ? `${turns}, ${row.toolCallCount} tool call(s)`
+    : turns;
+}
+
 function printConversationList(result: ListProjectConversationsResponse): void {
   for (const row of result.conversations) {
     const started = row.startedAt ?? "—";
     const session = row.orchestratorSessionId.slice(0, 12);
     console.log(
-      `${started}\t${session}…\t${row.turnCount} turn(s)\t${row.orchestratorSessionId}`,
+      `${started}\t${session}…\t${formatCounts(row)}\t${row.orchestratorSessionId}`,
     );
   }
   if (result.matches?.length) {
@@ -339,7 +350,7 @@ function appendTimeWindowFlags(
 function printSessionConversation(result: SessionConversationResponse): void {
   const conversation = result.conversation;
   console.log(
-    `Session ${conversation.orchestratorSessionId} (${conversation.turnCount} turn(s))`,
+    `Session ${conversation.orchestratorSessionId} (${formatCounts(conversation)})`,
   );
   for (const turn of result.turns) {
     if (turn.role === "tool") {
