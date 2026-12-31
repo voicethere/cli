@@ -145,6 +145,51 @@ describe("projects conversation commands", () => {
     });
   });
 
+  describe("tool call count", () => {
+    const cases: Array<[string, number | null | undefined, string]> = [
+      ["a number", 3, "2 turn(s), 3 tool call(s)"],
+      ["0", 0, "2 turn(s), 0 tool call(s)"],
+      ["null", null, "2 turn(s)"],
+      ["missing", undefined, "2 turn(s)"],
+    ];
+    for (const [name, value, text] of cases) {
+      it(`list and get print ${name}`, async () => {
+        const row = { ...sampleConversation } as Record<string, unknown>;
+        if (value !== undefined) row.toolCallCount = value;
+        listProjectConversations.mockResolvedValue({
+          project_id: "proj-1",
+          conversations: [row],
+        });
+        await runProjectsConversationList({});
+        const listed = (console.log as unknown as ReturnType<typeof vi.fn>).mock
+          .calls.map((c) => String(c[0]));
+        expect(listed.some((l) => l.includes(`\t${text}\t`))).toBe(true);
+
+        (console.log as unknown as ReturnType<typeof vi.fn>).mockClear();
+        getSessionConversation.mockResolvedValue({
+          conversation: row,
+          turns: [],
+        });
+        await runProjectsConversationGet({ sessionId: "orch-session-abc123" });
+        expect(console.log).toHaveBeenCalledWith(
+          `Session orch-session-abc123 (${text})`,
+        );
+      });
+    }
+
+    it("passes the field through in JSON output", async () => {
+      listProjectConversations.mockResolvedValue({
+        project_id: "proj-1",
+        conversations: [{ ...sampleConversation, toolCallCount: null }],
+      });
+      await runProjectsConversationList({ json: true });
+      const out = String(
+        (console.log as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0],
+      );
+      expect(JSON.parse(out).conversations[0].toolCallCount).toBeNull();
+    });
+  });
+
   it("loads a session conversation", async () => {
     getSessionConversation.mockResolvedValue({
       conversation: {

@@ -1133,6 +1133,8 @@ export interface ConversationSessionSummary {
   startedAt: string | null;
   endedAt: string | null;
   turnCount: number;
+  /** Tool calls of the session. Missing on an older platform; null when the count failed. */
+  toolCallCount?: number | null;
   createdAt: string;
 }
 
