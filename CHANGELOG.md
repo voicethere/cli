@@ -8,7 +8,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ### Added
 
-- `projects conversation list` and `get` print the tool calls next to the turns (`2 turn(s), 3 tool call(s)`). A speech-to-speech tool call is no longer counted as a turn. When the platform sends no tool call count (an older platform) or could not work it out (`null`), only the turns are printed. `--json` passes `toolCallCount` through unchanged.
+- `projects conversation list` and `get` print the tool calls next to the turns (`2 turn(s), 3 tool call(s)`). When the platform sends no tool call count (an older platform) or could not work it out (`null`), only the turns are printed. `--json` passes `toolCallCount` through unchanged.
 
 ## [0.33.0] - 2026-12-30
 
