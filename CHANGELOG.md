@@ -6,6 +6,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/). Versioning foll
 
 ## [Unreleased]
 
+## [0.34.0] - 2027-01-01
+
 ### Added
 
 - `projects conversation list` and `get` print the tool calls next to the turns (`2 turn(s), 3 tool call(s)`). When the platform sends no tool call count (an older platform) or could not work it out (`null`), only the turns are printed. `--json` passes `toolCallCount` through unchanged.
